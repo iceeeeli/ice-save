@@ -2,6 +2,8 @@
 
 个人用的家庭收纳记录 PWA：拍照 → AI 识别 → 推荐放在哪 → 记录位置和足迹 → 随时搜「剪刀在哪」。
 
+在线预览（示例数据）：https://iceeeeli.github.io/ice-save/
+
 当前是 **前端 + Mock 数据** 阶段：数据存在浏览器 localStorage，AI 识别是模拟的。
 
 ## 本地运行
@@ -12,6 +14,11 @@ pnpm dev        # http://localhost:5180 ，同局域网手机可用 http://<电�
 pnpm test       # 逻辑层单测（推荐算法 / 位置树 / mock API）
 pnpm build
 ```
+
+## 发布
+
+push 到 `main` 后，`.github/workflows/deploy.yml` 会自动测试、构建并部署到 GitHub Pages（`VITE_BASE` 自动取仓库名）。
+本地模拟子路径构建：`MSYS_NO_PATHCONV=1 VITE_BASE=/ice-save/ pnpm build`（Git Bash 需要 `MSYS_NO_PATHCONV=1`）。
 
 ## 页面
 
