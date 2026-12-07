@@ -11,6 +11,8 @@ export type ItemSize = 'S' | 'M' | 'L'
 
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'rare'
 
+import type { ShelfDesign } from './lib/shelf'
+
 export interface StorageLocation {
   id: string
   parentId: string | null
@@ -24,6 +26,10 @@ export interface StorageLocation {
   capacity?: number
   /** 能放下的最大尺寸 */
   maxSize?: ItemSize
+  /** 内部尺寸（cm），用于规划收纳箱 */
+  inner?: { w: number; h: number; d: number }
+  /** 货架设计（家具用）：外尺寸、层高、摆放的收纳箱 */
+  shelf?: ShelfDesign
   note?: string
   createdAt: number
 }

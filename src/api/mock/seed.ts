@@ -23,12 +23,12 @@ const LOCATIONS: Loc[] = [
   { id: 'b-tv-cable', parentId: 's-tv-left', name: '线材收纳盒', type: 'box', visibility: 'hidden', zone: 'lower', capacity: 8, maxSize: 'S', spec: 'PP 盒 半宽 15×22×8 cm' },
   { id: 's-tv-right', parentId: 'f-tv', name: '右抽屉', type: 'slot', visibility: 'hidden', zone: 'lower', capacity: 10, spec: '宽 60 深 35 高 12 cm' },
   { id: 'f-shelf', parentId: 'r-living', name: '开放书架', type: 'furniture' },
-  { id: 's-shelf-2', parentId: 'f-shelf', name: '第 2 层', type: 'slot', visibility: 'open', zone: 'golden', capacity: 6 },
+  { id: 's-shelf-2', parentId: 'f-shelf', name: '第 2 层', type: 'slot', visibility: 'open', zone: 'golden', capacity: 6, inner: { w: 78, h: 32, d: 30 } },
   { id: 's-shelf-4', parentId: 'f-shelf', name: '第 4 层（顶）', type: 'slot', visibility: 'open', zone: 'upper', capacity: 6 },
 
   { id: 'r-bed', parentId: null, name: '卧室', type: 'room' },
   { id: 'f-wardrobe', parentId: 'r-bed', name: '衣柜', type: 'furniture' },
-  { id: 's-wd-top', parentId: 'f-wardrobe', name: '顶柜', type: 'slot', visibility: 'hidden', zone: 'upper', capacity: 6, maxSize: 'L', spec: '换季收纳' },
+  { id: 's-wd-top', parentId: 'f-wardrobe', name: '顶柜', type: 'slot', visibility: 'hidden', zone: 'upper', capacity: 6, maxSize: 'L', spec: '换季收纳', inner: { w: 92, h: 40, d: 55 } },
   { id: 's-wd-hang', parentId: 'f-wardrobe', name: '挂衣区', type: 'slot', visibility: 'hidden', zone: 'golden', capacity: 20 },
   { id: 's-wd-drawer1', parentId: 'f-wardrobe', name: '抽屉 1', type: 'slot', visibility: 'hidden', zone: 'golden', capacity: 12 },
 

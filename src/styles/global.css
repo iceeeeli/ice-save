@@ -2407,7 +2407,9 @@ html.ua-transition::view-transition-new(*) {
   padding: 0;
 }
 
-.room-index a {
+.room-index :is(a, button) {
+  width: 100%;
+  text-align: left;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -2420,7 +2422,7 @@ html.ua-transition::view-transition-new(*) {
 }
 
 /* 按下 / 悬停时房间色从左铺入 */
-.room-index a::before {
+.room-index :is(a, button)::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2431,8 +2433,8 @@ html.ua-transition::view-transition-new(*) {
   transition: transform 0.5s var(--ease);
 }
 
-.room-index a:hover::before,
-.room-index a:active::before {
+.room-index :is(a, button):hover::before,
+.room-index :is(a, button):active::before {
   transform: scaleX(1);
 }
 
@@ -2491,4 +2493,593 @@ html.ua-transition::view-transition-new(*) {
 .svg svg {
   width: 100%;
   height: 100%;
+}
+
+/* ============================================================
+   收纳箱规划
+   ============================================================ */
+
+.plan-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  text-align: left;
+  font-size: 14px;
+}
+
+.plan-entry > span:not(.svg) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-entry small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dims {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dim {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dim input {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  padding: 6px 0;
+  -moz-appearance: textfield;
+}
+
+.dim input::-webkit-outer-spin-button,
+.dim input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.dim span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--ink-2);
+}
+
+.dims-x {
+  padding-bottom: 26px;
+  color: var(--ink-3);
+}
+
+.dims-unit {
+  padding-bottom: 26px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.shelf-diagram {
+  width: 100%;
+  max-height: 220px;
+  overflow: visible;
+}
+
+.sd-frame {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.6;
+}
+
+.sd-box {
+  fill: var(--paper-2);
+  stroke: var(--ink-2);
+  stroke-width: 0.35;
+}
+
+.sd-handle {
+  fill: var(--ink-3);
+}
+
+.sd-label {
+  font-size: 3.2px;
+  fill: var(--ink-2);
+  text-anchor: middle;
+  letter-spacing: 0.1px;
+}
+
+.plan-counts {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.plan-counts .chip {
+  position: relative;
+  min-width: 64px;
+}
+
+.plan-counts em {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  font-style: normal;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--shu);
+  color: var(--paper);
+}
+
+.plan-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-size {
+  font-size: 15px;
+  text-align: center;
+}
+
+.plan-size b {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.plan-size small {
+  color: var(--ink-2);
+}
+
+.plan-notes {
+  margin: 0;
+  padding: 12px 16px 12px 30px;
+  border-radius: 14px;
+  background: var(--paper-2);
+  font-size: 13px;
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ============================================================
+   货架设计
+   ============================================================ */
+
+.designer {
+  gap: 16px;
+}
+
+.designer-head .meta {
+  margin-top: 2px;
+}
+
+.shelf-stage {
+  display: flex;
+  justify-content: center;
+  margin: 0 -10px;
+}
+
+.shelf-svg {
+  width: 100%;
+  height: min(52vh, 460px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+
+.shelf-svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.sh-body {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 1.4px;
+}
+
+.sh-panel,
+.sh-board {
+  fill: var(--paper-2);
+  stroke: var(--ink);
+  stroke-width: 0.8px;
+}
+
+.sh-plinth {
+  fill: color-mix(in srgb, var(--ink) 8%, var(--paper-2));
+  stroke: var(--ink);
+  stroke-width: 0.8px;
+}
+
+.sh-layer {
+  fill: var(--paper);
+  transition: fill 0.2s;
+}
+
+.sh-layer.hot {
+  fill: color-mix(in srgb, var(--shu) 7%, var(--paper));
+}
+
+.sh-dim {
+  font-size: 3px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-no {
+  font-size: 2.6px;
+  fill: var(--ink-3);
+  font-family: var(--serif);
+}
+
+.sh-dimline {
+  stroke: var(--ink-3);
+  stroke-width: 0.8px;
+}
+
+.sh-box {
+  cursor: grab;
+}
+
+.sh-box rect:first-child {
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 0.9px;
+}
+
+.sh-box.warn rect:first-child {
+  stroke: var(--shu);
+  stroke-dasharray: 3 2;
+}
+
+.sh-box.bad rect:first-child {
+  stroke: var(--shu);
+  stroke-width: 1.6px;
+}
+
+.sh-box.selected rect:first-child {
+  stroke: var(--ink);
+  stroke-width: 2px;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--shadow) 25%, transparent));
+}
+
+.sh-handle {
+  fill: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.sh-preview {
+  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+  stroke-dasharray: 4 3;
+}
+
+.sh-preview.warn {
+  stroke: var(--shu);
+}
+
+.sh-preview.bad {
+  fill: color-mix(in srgb, var(--shu) 18%, transparent);
+  stroke: var(--shu);
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--shadow) 25%, transparent);
+  transform: rotate(-3deg);
+  transition: opacity 0.15s;
+}
+
+.drag-ghost.removing {
+  opacity: 0.4;
+  border-color: var(--shu);
+}
+
+.designer-hint {
+  min-height: 22px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.designer-hint.bad {
+  color: var(--shu);
+}
+
+.designer-tools {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.designer-tools .pill {
+  align-self: auto;
+  font-size: 13px;
+}
+
+.selected-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--hair);
+}
+
+.selected-bar .sw {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.selected-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.selected-name small {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* 托盘：横向滚动，竖着往上拖出来 */
+.tray {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin: 0 -22px;
+  padding: 12px 0 calc(14px + var(--safe-bottom));
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--hair);
+  transition: background 0.2s;
+}
+
+.tray.drop-zone {
+  background: color-mix(in srgb, var(--shu) 6%, var(--paper));
+}
+
+.tray.hot {
+  background: color-mix(in srgb, var(--shu) 16%, var(--paper));
+}
+
+.tray-drop {
+  text-align: center;
+  padding: 26px 0;
+  color: var(--shu);
+  font-size: 14px;
+  letter-spacing: 0.2em;
+}
+
+.tray-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 0 22px;
+  scrollbar-width: none;
+}
+
+.tray-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.tray-item {
+  flex: 0 0 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--hair);
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.tray-box {
+  width: 48px;
+  max-height: 40px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.tray-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tray-size {
+  font-size: 10px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-add {
+  justify-content: center;
+  color: var(--ink-2);
+  box-shadow: none;
+  border: 1.5px dashed var(--ink-3);
+  background: transparent;
+}
+
+.build-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 规格表单 */
+.spec-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spec-form legend {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 6px;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+}
+
+.spec-form legend small {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+}
+
+.spec-form legend .text-btn {
+  margin-left: auto;
+  padding: 0;
+  font-size: 12px;
+}
+
+.spec-row {
+  display: flex;
+  gap: 14px;
+}
+
+.spec-num {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.spec-num input {
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+
+.spec-num.auto input {
+  color: var(--ink-2);
+}
+
+.spec-num > span {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--ink-2);
+}
+
+.spec-layers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+}
+
+.spec-layer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.spec-layer span {
+  flex-shrink: 0;
+  color: var(--ink-2);
+  width: 3.5em;
+}
+
+.spec-layer input {
+  text-align: right;
+  font-size: 16px;
+  padding: 6px 0;
+}
+
+.spec-layer small {
+  color: var(--ink-3);
+}
+
+.color-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.color-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.color-swatch i {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  transition: transform 0.25s var(--spring);
+}
+
+.color-swatch.on i {
+  box-shadow:
+    inset 0 0 0 1px var(--hair),
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px var(--ink);
+  transform: translateY(-2px);
+}
+
+.color-swatch.on {
+  color: var(--ink);
+}
+
+/* 首页「工具」：图标替代编号，箭头替代件数 */
+.room-index .svg.ri-no,
+.room-index .svg.ri-count {
+  align-self: center;
+  color: var(--ink-2);
+}
+
+.room-index button {
+  --tone: var(--paper-2);
+}
+
+.launcher-rooms {
+  margin-top: 8px;
+}
+
+.launcher-meta {
+  font-size: 12px;
+  color: var(--ink-2);
 }

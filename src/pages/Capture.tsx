@@ -7,7 +7,7 @@ import { ItemThumb, roomTone } from '../components/ItemBits'
 import { LocationPicker } from '../components/LocationPicker'
 import { CountUp, Ink, vt } from '../components/motion'
 import { SaveCeremony } from '../components/SaveCeremony'
-import { ErrorBox, TopBar } from '../components/ui'
+import { ErrorBox, Overlay, TopBar } from '../components/ui'
 import { Svg } from '../components/Svg'
 import { compressImage } from '../lib/image'
 import { ITEM_ICONS, itemIconSvg } from '../lib/itemIcons'
@@ -151,7 +151,11 @@ export default function Capture() {
 
   return (
     <div className="page capture">
-      {flash > 0 && <div key={flash} className="flash" />}
+      {flash > 0 && (
+        <Overlay>
+          <div key={flash} className="flash" />
+        </Overlay>
+      )}
 
       <TopBar
         back

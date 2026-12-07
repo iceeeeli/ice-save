@@ -1,8 +1,17 @@
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { haptic } from '../lib/motion'
 import { Icon } from './Icon'
+
+/**
+ * 浮层统一挂到 <body> 下：页面容器上有入场动画（会形成独立层叠上下文），
+ * 浮层放在里面时 z-index 再高也越不出去，会被底栏等压住。
+ */
+export function Overlay({ children }: { children: ReactNode }) {
+  return createPortal(children, document.body)
+}
 
 /** 顶部浮动条：只放返回和右侧操作，标题交给页面自己排版 */
 export function TopBar({ back, right }: { back?: boolean; right?: ReactNode }) {
@@ -68,6 +77,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   }, [open, onClose])
 
   return (
+    <Overlay>
     <AnimatePresence>
       {open && (
         <motion.div className="sheet-mask" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -103,6 +113,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
         </motion.div>
       )}
     </AnimatePresence>
+    </Overlay>
   )
 }
 
@@ -142,6 +153,7 @@ const SPLATTER = Array.from({ length: 9 }, (_, i) => ({
 /** 平面朱印（WebGL 不可用 / 减少动态效果时的兜底，也用于「换好了」） */
 export function Stamp({ caption }: { caption: string }) {
   return (
+    <Overlay>
     <div className="stamp-mask">
       <div className="stamp-wrap">
         <div className="stamp">
@@ -164,6 +176,7 @@ export function Stamp({ caption }: { caption: string }) {
       </div>
       <p className="stamp-caption">{caption}</p>
     </div>
+    </Overlay>
   )
 }
 

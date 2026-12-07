@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
+import { BoxPlanner } from '../components/BoxPlanner'
 import { FillBar, FillRing, ItemGrid, roomTone, RoomTile, stagger } from '../components/ItemBits'
 import { LocationForm, type LocationDraft } from '../components/LocationForm'
 import { vt } from '../components/motion'
 import { Empty, ErrorBox, Loading, Sheet, TopBar } from '../components/ui'
+import { boxCapacity, type BoxPlan, type InnerSize } from '../lib/boxPlan'
 import { CHILD_TYPE, TYPE_LABEL, VISIBILITY_LABEL, ZONE_LABEL } from '../lib/labels'
 import { childrenOf, descendantIds, fillOf, pathOf } from '../lib/tree'
 import { EntranceContext, useFirstEntrance } from '../lib/motion'
@@ -16,7 +18,7 @@ export default function Locations() {
   const { id } = useParams()
   const nav = useNavigate()
   const { data, error, loading, reload } = useAsync(() => Promise.all([api.listLocations(), api.listItems()]), [])
-  const [sheet, setSheet] = useState<'add' | 'edit' | null>(null)
+  const [sheet, setSheet] = useState<'add' | 'edit' | 'plan' | null>(null)
   const [formError, setFormError] = useState<string>()
   const first = useFirstEntrance(`loc:${id ?? 'root'}`)
 
@@ -56,21 +58,77 @@ export default function Locations() {
     }
   }
 
+  // 同一家具里其它层已经放了几个收纳盒（取最常见的个数），规划时优先保持一致
+  const siblingBoxCount = (() => {
+    if (!current) return undefined
+    const counts = childrenOf(locations, current.parentId)
+      .filter((s) => s.id !== current.id)
+      .map((s) => childrenOf(locations, s.id).filter((c) => c.type === 'box').length)
+      .filter((n) => n > 0)
+    if (!counts.length) return undefined
+    const freq = new Map<number, number>()
+    counts.forEach((n) => freq.set(n, (freq.get(n) ?? 0) + 1))
+    return [...freq.entries()].sort((a, b) => b[1] - a[1])[0][0]
+  })()
+
+  /** 保存尺寸；选了方案就按方案建出收纳盒 */
+  async function savePlan(inner: InnerSize, plan: BoxPlan | null) {
+    if (!current) return
+    await api.updateLocation(current.id, { inner })
+    if (!plan) return
+    const bw = plan.width.max
+    const bh = plan.height.max
+    const bd = plan.depth.max
+    const { maxSize, capacity } = boxCapacity(bw, bh, bd)
+    const start = children.filter((c) => c.type === 'box').length
+    for (let i = 1; i <= plan.count; i++) {
+      await api.createLocation({
+        parentId: current.id,
+        name: `收纳盒 ${start + i}`,
+        type: 'box',
+        spec: `约 ${bw}×${bh}×${bd} cm`,
+        visibility: current.visibility,
+        zone: current.zone,
+        capacity,
+        maxSize,
+      })
+    }
+  }
+
   const newDraft: LocationDraft = current
     ? { name: '', type: CHILD_TYPE[current.type], visibility: current.visibility ?? 'hidden', zone: current.zone }
     : { name: '', type: 'room' }
 
   const addTile = (
-    <button className="add-tile press" onClick={() => setSheet('add')}>
-      <Icon name="plus" size={20} />
-      {current ? '加一格' : '新房间'}
-    </button>
+    <>
+      <button className="add-tile press" onClick={() => setSheet('add')}>
+        <Icon name="plus" size={20} />
+        {current ? '加一格' : '新房间'}
+      </button>
+      {current?.type === 'room' && (
+        <button className="add-tile press" onClick={newShelf}>
+          <Icon name="ruler" size={20} />
+          设计一个货架
+        </button>
+      )}
+    </>
   )
+
+  /** 在当前房间新建一个货架，直接进设计页 */
+  async function newShelf() {
+    if (!current) return
+    try {
+      const shelf = await api.createLocation({ parentId: current.id, name: '新货架', type: 'furniture', visibility: 'open' })
+      nav(`/shelf/${shelf.id}`, { viewTransition: true })
+    } catch (e) {
+      setFormError(errorText(e))
+    }
+  }
 
   const sheetEl = (
     <Sheet
       open={sheet !== null}
-      title={sheet === 'edit' ? '编辑' : current ? `在「${current.name}」里加` : '新房间'}
+      title={sheet === 'edit' ? '编辑' : sheet === 'plan' ? '规划收纳箱' : current ? `在「${current.name}」里加` : '新房间'}
       onClose={() => {
         setSheet(null)
         setFormError(undefined)
@@ -82,6 +140,14 @@ export default function Locations() {
           initial={newDraft}
           submitText="加上"
           onSubmit={(v) => submit(() => api.createLocation({ ...v, parentId: id ?? null }))}
+        />
+      )}
+      {sheet === 'plan' && current && (
+        <BoxPlanner
+          location={current}
+          preferCount={siblingBoxCount}
+          existingChildren={children.length}
+          onSave={(inner, plan) => submit(() => savePlan(inner, plan))}
         />
       )}
       {sheet === 'edit' && current && (
@@ -156,6 +222,41 @@ export default function Locations() {
         <p className="hint-shu">
           超过七五一的 {Math.round(fill.limit * 100)}%，该减一减了 · <Link to="/guide" viewTransition>为什么？</Link>
         </p>
+      )}
+
+      {current.type === 'furniture' && (
+        <Link to={`/shelf/${current.id}`} viewTransition className="plan-entry press">
+          <Icon name="ruler" size={20} />
+          <span>
+            {current.shelf ? (
+              <>
+                外 {current.shelf.outer.w}×{current.shelf.outer.h}×{current.shelf.outer.d} · {current.shelf.layers.length} 层 ·{' '}
+                {current.shelf.boxes.length} 个箱子
+                <small>货架设计</small>
+              </>
+            ) : (
+              '画出这个货架，摆摆收纳箱'
+            )}
+          </span>
+          <Icon name="chevron" size={16} />
+        </Link>
+      )}
+
+      {current.type === 'slot' && (
+        <button className="plan-entry press" onClick={() => setSheet('plan')}>
+          <Icon name="ruler" size={20} />
+          <span>
+            {current.inner ? (
+              <>
+                内宽 {current.inner.w} · 高 {current.inner.h} · 深 {current.inner.d} cm
+                <small>规划收纳箱</small>
+              </>
+            ) : (
+              '量一量，规划收纳箱'
+            )}
+          </span>
+          <Icon name="chevron" size={16} />
+        </button>
       )}
 
       {(children.length > 0 || current.type !== 'box') && (

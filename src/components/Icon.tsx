@@ -13,6 +13,7 @@ import magnifyingGlass from '@phosphor-icons/core/assets/light/magnifying-glass-
 import palette from '@phosphor-icons/core/assets/light/palette-light.svg?raw'
 import pencilSimpleLine from '@phosphor-icons/core/assets/light/pencil-simple-line-light.svg?raw'
 import plus from '@phosphor-icons/core/assets/light/plus-light.svg?raw'
+import ruler from '@phosphor-icons/core/assets/light/ruler-light.svg?raw'
 import slidersHorizontal from '@phosphor-icons/core/assets/light/sliders-horizontal-light.svg?raw'
 import sparkle from '@phosphor-icons/core/assets/light/sparkle-light.svg?raw'
 import trash from '@phosphor-icons/core/assets/light/trash-light.svg?raw'
@@ -38,6 +39,7 @@ const ICONS = {
   more: dotsThree,
   palette,
   book: bookOpen,
+  ruler,
 }
 
 export type IconName = keyof typeof ICONS

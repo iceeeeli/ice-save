@@ -6,6 +6,7 @@ import Home from './pages/Home'
 import ItemDetail from './pages/ItemDetail'
 import Locations from './pages/Locations'
 import Settings from './pages/Settings'
+import ShelfDesigner from './pages/ShelfDesigner'
 
 function Layout() {
   return (
@@ -32,6 +33,7 @@ const router = createBrowserRouter(
         { path: '/locations/:id', element: <Locations /> },
         { path: '/settings', element: <Settings /> },
         { path: '/guide', element: <Guide /> },
+        { path: '/shelf/:id', element: <ShelfDesigner /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },

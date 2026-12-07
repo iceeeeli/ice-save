@@ -28,7 +28,7 @@ export function TabBar() {
   useEffect(() => setHidden(false), [pathname])
 
   // 拍照页自己有快门，不显示底栏
-  if (pathname.startsWith('/capture')) return null
+  if (pathname.startsWith('/capture') || pathname.startsWith('/shelf')) return null
 
   return (
     <motion.nav

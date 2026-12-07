@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react'
 import { haptic, prefersReducedMotion } from '../lib/motion'
-import { Stamp } from './ui'
+import { Overlay, Stamp } from './ui'
 
 const BoxCeremony3D = lazy(() => import('./BoxCeremony3D'))
 
@@ -62,6 +62,7 @@ export function SaveCeremony({
   }, [mode])
 
   return (
+    <Overlay>
     <div className="ceremony-skip" onClick={() => finish.current()}>
       {mode === '3d' ? (
         <Suspense fallback={<div className="ceremony" />}>
@@ -72,5 +73,6 @@ export function SaveCeremony({
       )}
       {mode === '3d' && <p className="skip-hint">轻点跳过</p>}
     </div>
+    </Overlay>
   )
 }

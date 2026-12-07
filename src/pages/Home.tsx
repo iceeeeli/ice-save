@@ -1,15 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { BoxPlanner } from '../components/BoxPlanner'
 import { Icon } from '../components/Icon'
-import { ItemGrid, ItemTile, roomTone, stagger } from '../components/ItemBits'
+import { ItemGrid, ItemTile, LocationPath, roomTone, stagger } from '../components/ItemBits'
 import { Ink, vt } from '../components/motion'
 import { ThemePicker } from '../components/ThemePicker'
 import { Empty, ErrorBox, Loading, Sheet } from '../components/ui'
 import { EntranceContext, greeting, haptic, solarTerm, useCycle, useFirstEntrance } from '../lib/motion'
 import { childrenOf, descendantIds, fillOf } from '../lib/tree'
 import { useAsync } from '../lib/useAsync'
+import { errorText } from '../lib/util'
 import type { Item, StorageLocation } from '../types'
 
 const HINTS = ['剪刀', '充电线', '护照', '备用钥匙', '玄关', '体温计', '冬季围巾']
@@ -20,6 +22,7 @@ export default function Home() {
   const [input, setInput] = useState(keyword)
   const [focused, setFocused] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [tool, setTool] = useState<'shelf' | 'plan' | null>(null)
   const hint = useCycle(HINTS.length, 2200, !input)
   const first = useFirstEntrance('home')
 
@@ -124,12 +127,42 @@ export default function Home() {
               )}
             </section>
 
+            <section className="rise" style={stagger(6)}>
+              <SectionHead title="工具" count={2} unit="个" />
+              <ol className="room-index">
+                <li>
+                  <button onClick={() => setTool('shelf')}>
+                    <Icon name="ruler" size={18} className="ri-no" />
+                    <span className="ri-name">货架设计</span>
+                    <i className="ri-leader" />
+                    <Icon name="chevron" size={16} className="ri-count" />
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => setTool('plan')}>
+                    <Icon name="box" size={18} className="ri-no" />
+                    <span className="ri-name">规划收纳箱</span>
+                    <i className="ri-leader" />
+                    <Icon name="chevron" size={16} className="ri-count" />
+                  </button>
+                </li>
+              </ol>
+            </section>
+
             <section className="rise" style={stagger(7)}>
               <SectionHead title="目次" count={rooms.length} unit="间" />
               <RoomIndex rooms={rooms} locations={locations} items={items} />
             </section>
           </>
         )}
+
+        <Sheet open={tool === 'shelf'} title="货架设计" onClose={() => setTool(null)}>
+          <ShelfLauncher locations={locations} />
+        </Sheet>
+
+        <Sheet open={tool === 'plan'} title="规划收纳箱" onClose={() => setTool(null)}>
+          <BoxPlanner />
+        </Sheet>
 
         <Sheet open={menuOpen} title="主题" onClose={() => setMenuOpen(false)}>
           <ThemePicker />
@@ -190,5 +223,69 @@ function RoomIndex({ rooms, locations, items }: { rooms: StorageLocation[]; loca
         )
       })}
     </ol>
+  )
+}
+
+/** 货架设计入口：打开已有货架，或在某个房间新建一个 */
+function ShelfLauncher({ locations }: { locations: StorageLocation[] }) {
+  const nav = useNavigate()
+  const rooms = childrenOf(locations, null)
+  const shelves = locations.filter((l) => l.type === 'furniture')
+  const [room, setRoom] = useState(rooms[0]?.id)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+
+  async function create() {
+    if (!room) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const shelf = await api.createLocation({ parentId: room, name: '新货架', type: 'furniture', visibility: 'open' })
+      nav(`/shelf/${shelf.id}`, { viewTransition: true })
+    } catch (e) {
+      setError(errorText(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="fields">
+      <div>
+        <p className="field-label">新建一个，建在</p>
+        <div className="chips launcher-rooms">
+          {rooms.map((r) => (
+            <button key={r.id} type="button" className={`chip press ${r.id === room ? 'active' : ''}`} onClick={() => setRoom(r.id)}>
+              {r.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && <ErrorBox message={error} />}
+      <button className="btn-ink press" disabled={busy || !room} onClick={create}>
+        {busy ? '正在建…' : '新建货架，开始设计'}
+      </button>
+
+      {shelves.length > 0 && (
+        <div>
+          <p className="field-label">或者打开已有的</p>
+          <nav className="menu-links">
+            {shelves.map((s) => (
+              <Link key={s.id} to={`/shelf/${s.id}`} viewTransition>
+                <span>
+                  <LocationPath locations={locations} id={s.id} last={2} />
+                  {s.shelf && (
+                    <small className="launcher-meta">
+                      {' '}
+                      · {s.shelf.layers.length} 层 · {s.shelf.boxes.length} 个箱子
+                    </small>
+                  )}
+                </span>
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
+    </div>
   )
 }
