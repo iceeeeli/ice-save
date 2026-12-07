@@ -54,6 +54,16 @@ button {
   cursor: pointer;
 }
 
+/* 点击不出焦点框，键盘操作时才显示 */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -477,16 +487,12 @@ section {
 .room {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 1 / 1.05;
+  aspect-ratio: 1;
   border-radius: 22px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-}
-
-.room:nth-child(3n + 1) {
-  aspect-ratio: 1 / 1.25;
 }
 
 .room-glyph {
@@ -535,7 +541,7 @@ section {
 }
 
 .rooms .add-tile {
-  aspect-ratio: 1 / 1.05;
+  aspect-ratio: 1;
 }
 
 /* ---------- location page ---------- */
