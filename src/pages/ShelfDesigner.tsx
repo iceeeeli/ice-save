@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { ShelfSpecForm } from '../components/ShelfSpecForm'
@@ -11,18 +11,24 @@ import {
   autoFill,
   BOX_COLORS,
   boxIssues,
+  columnRest,
   defaultDesign,
   designHints,
-  distributeLayer,
+  distributeAll,
+  dividerXs,
   isBlocking,
   issueText,
-  layerRects,
-  plinth,
+  normalizeDesign,
+  rectOf,
+  segLabel,
+  segmentRects,
   snapX,
   type BoxColor,
   type BoxIssue,
   type BoxType,
+  type FurnitureKind,
   type PlacedBox,
+  type SegRect,
   type ShelfDesign,
 } from '../lib/shelf'
 import { pathOf } from '../lib/tree'
@@ -32,6 +38,9 @@ import type { Zone } from '../types'
 
 /** 画布四周留白（cm），给尺寸标注用 */
 const M = { left: 3, right: 13, top: 9, bottom: 4 }
+
+const KIND_LABEL: Record<FurnitureKind, string> = { shelf: '货架', cabinet: '柜子' }
+const DOOR_LABEL = { none: '无门', hinged: '对开门', sliding: '推拉门' } as const
 
 type DragBox = Pick<PlacedBox, 'name' | 'w' | 'h' | 'd' | 'color'>
 
@@ -48,13 +57,15 @@ interface DragState {
 }
 
 interface Target {
-  layer: number
+  col: number
+  seg: number
   x: number
   issues: BoxIssue[]
 }
 
 export default function ShelfDesigner() {
   const { id = '' } = useParams()
+  const [params] = useSearchParams()
   const nav = useNavigate()
   const { data, error, loading } = useAsync(() => api.listLocations(), [id])
   const location = data?.find((l) => l.id === id)
@@ -62,6 +73,7 @@ export default function ShelfDesigner() {
   const [design, setDesign] = useState<ShelfDesign>()
   const [specOpen, setSpecOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
+  const [doorsClosed, setDoorsClosed] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
@@ -74,13 +86,14 @@ export default function ShelfDesigner() {
   const trayRef = useRef<HTMLDivElement>(null)
   const loaded = useRef(false)
 
-  // 第一次进来：有设计就读出来，没有就用默认值并先弹出规格
+  // 第一次进来：有设计就读出来（旧版自动升级），没有就按 ?kind= 用默认值并先弹出规格
   useEffect(() => {
     if (!location || loaded.current) return
     loaded.current = true
-    setDesign(location.shelf ?? defaultDesign())
+    const kind: FurnitureKind = params.get('kind') === 'cabinet' ? 'cabinet' : 'shelf'
+    setDesign(location.shelf ? normalizeDesign(location.shelf) : defaultDesign(kind))
     if (!location.shelf) setSpecOpen(true)
-  }, [location])
+  }, [location, params])
 
   // 自动保存（停手 0.5 秒后）
   useEffect(() => {
@@ -89,36 +102,35 @@ export default function ShelfDesigner() {
     return () => clearTimeout(t)
   }, [design, location])
 
-  const rects = useMemo(() => (design ? layerRects(design) : []), [design])
+  const rects = useMemo(() => (design ? segmentRects(design) : []), [design])
 
-  /** 屏幕坐标 → 货架外框坐标（cm） */
+  /** 屏幕坐标 → 外框坐标（cm） */
   const toShelf = useCallback((clientX: number, clientY: number) => {
-    const svg = svgRef.current
-    const ctm = svg?.getScreenCTM()
-    if (!svg || !ctm) return null
+    const ctm = svgRef.current?.getScreenCTM()
+    if (!ctm) return null
     const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
     return { x: p.x, y: p.y }
   }, [])
 
   /** 手指当前位置对应的落点 */
   const computeTarget = useCallback(
-    (d: DragState): Target | null => {
+    (dr: DragState): Target | null => {
       if (!design) return null
-      const p = toShelf(d.clientX, d.clientY)
+      const p = toShelf(dr.clientX, dr.clientY)
       if (!p) return null
-      const layer = rects.findIndex((r) => p.y >= r.y - design.board && p.y <= r.y + r.h + design.board)
-      if (layer < 0 || p.x < -2 || p.x > design.outer.w + 2) return null
-      const x = snapX(design, layer, p.x - rects[layer].x - d.grab, d.box.w, d.movingId)
-      return { layer, x, issues: boxIssues(design, { ...d.box, layer, x, id: d.movingId }) }
+      const t = design.board
+      const r = rects.find((r) => p.x >= r.x - t / 2 && p.x <= r.x + r.w + t / 2 && p.y >= r.y - t && p.y <= r.y + r.h + t)
+      if (!r) return null
+      const x = snapX(design, r.col, r.seg, p.x - r.x - dr.grab, dr.box.w, dr.movingId)
+      return { col: r.col, seg: r.seg, x, issues: boxIssues(design, { ...dr.box, col: r.col, seg: r.seg, x, id: dr.movingId }) }
     },
     [design, rects, toShelf],
   )
 
-  // 拖动中的最新状态放在 ref 里，松手时只处理一次（不在 state updater 里做副作用）
+  // 拖动中的最新状态放在 ref 里，松手时只处理一次
   const dragRef = useRef<DragState | null>(null)
   dragRef.current = drag
 
-  // 拖动中：跟随手指，松手时放下 / 移除 / 视为点击
   useEffect(() => {
     if (!drag) return
     const onMove = (e: PointerEvent) => {
@@ -142,15 +154,15 @@ export default function ShelfDesigner() {
       } else if (t && !isBlocking(t.issues)) {
         haptic(10)
         if (d.movingId) {
-          setDesign({ ...design, boxes: design.boxes.map((b) => (b.id === d.movingId ? { ...b, layer: t.layer, x: t.x } : b)) })
+          setDesign({ ...design, boxes: design.boxes.map((b) => (b.id === d.movingId ? { ...b, col: t.col, seg: t.seg, x: t.x } : b)) })
         } else {
-          const box: PlacedBox = { ...d.box, id: uid('b-'), layer: t.layer, x: t.x }
+          const box: PlacedBox = { ...d.box, id: uid('b-'), col: t.col, seg: t.seg, x: t.x }
           setDesign({ ...design, boxes: [...design.boxes, box] })
           setSelected(box.id)
         }
       } else if (t) {
         haptic(30)
-        setFlashIssue(issueText(t.issues.find((i) => isBlocking([i]))!, design, { ...d.box, layer: t.layer }))
+        setFlashIssue(issueText(t.issues.find((i) => isBlocking([i]))!, design, { ...d.box, col: t.col, seg: t.seg }))
       } else if (d.movingId && tray && d.clientY >= tray.top) {
         haptic(14)
         setDesign({ ...design, boxes: design.boxes.filter((b) => b.id !== d.movingId) })
@@ -183,7 +195,7 @@ export default function ShelfDesigner() {
     return (
       <div className="page">
         <TopBar back />
-        <Empty>这个货架不在了。</Empty>
+        <Empty>这件家具不在了。</Empty>
       </div>
     )
   if (!design) return <Loading />
@@ -191,7 +203,13 @@ export default function ShelfDesigner() {
   const pxPerCm = (svgRef.current?.getBoundingClientRect().width ?? 0) / (design.outer.w + M.left + M.right)
   const hints = designHints(design)
   const selectedBox = design.boxes.find((b) => b.id === selected)
-  const rest = plinth(design)
+  const single = design.columns.length === 1
+  const hasDoors = design.doors !== 'none'
+  const lastY = (col: number) => {
+    const segs = rects.filter((r) => r.col === col)
+    const last = segs[segs.length - 1]
+    return last ? last.y + last.h : design.board
+  }
 
   /** 从托盘开始拖：竖着拖才算，横着滑是滚动托盘 */
   function startFromTray(e: ReactPointerEvent, type: BoxType) {
@@ -205,6 +223,7 @@ export default function ShelfDesigner() {
         cleanup()
         haptic(6)
         setSelected(null)
+        setDoorsClosed(false)
         setDrag({ box: type, grab: type.w / 2, clientX: ev.clientX, clientY: ev.clientY, startX: sx, startY: sy })
       }
     }
@@ -221,7 +240,7 @@ export default function ShelfDesigner() {
   function startMove(e: ReactPointerEvent, box: PlacedBox) {
     e.preventDefault()
     const p = toShelf(e.clientX, e.clientY)
-    const r = rects[box.layer]
+    const r = rectOf(rects, box.col, box.seg)
     const grab = p && r ? p.x - (r.x + box.x) : box.w / 2
     setDrag({ box, movingId: box.id, grab, clientX: e.clientX, clientY: e.clientY, startX: e.clientX, startY: e.clientY })
   }
@@ -230,31 +249,35 @@ export default function ShelfDesigner() {
     setDesign((d) => (d ? { ...d, ...patch } : d))
   }
 
+  /** 把设计建成真实位置：每格一个「层/格」，每个箱子一个「收纳盒」 */
   async function buildLocations() {
     if (!design || !location) return
     setBuilding(true)
     setBuildError(undefined)
+    const visibility = hasDoors ? 'hidden' : 'open'
     try {
-      for (let i = 0; i < design.layers.length; i++) {
-        const r = rects[i]
+      for (const r of rects) {
         const center = design.outer.h - (r.y + r.h / 2)
         const zone: Zone = center > 155 ? 'upper' : center >= 75 ? 'golden' : 'lower'
+        const name = single
+          ? `第 ${r.seg + 1} 层`
+          : `${r.col + 1} 列 · ${r.kind === 'hang' ? '挂衣区' : r.kind === 'drawer' ? '抽屉' : '格'} ${r.seg + 1}`
         const slot = await api.createLocation({
           parentId: location.id,
-          name: `第 ${i + 1} 层`,
+          name,
           type: 'slot',
-          visibility: 'open',
+          visibility: r.kind === 'drawer' ? 'hidden' : visibility,
           zone,
-          inner: { w: design.innerW, h: design.layers[i], d: design.innerD },
+          inner: { w: r.w, h: r.h, d: design.innerD },
         })
-        const row = design.boxes.filter((b) => b.layer === i).sort((a, b) => a.x - b.x)
+        const row = design.boxes.filter((b) => b.col === r.col && b.seg === r.seg).sort((a, b) => a.x - b.x)
         for (const [k, b] of row.entries()) {
           await api.createLocation({
             parentId: slot.id,
             name: row.length > 1 ? `${b.name} ${k + 1}` : b.name,
             type: 'box',
             spec: `${BOX_COLORS[b.color].label} · ${b.w}×${b.h}×${b.d} cm`,
-            visibility: 'open',
+            visibility,
             zone,
             ...boxCapacity(b.w, b.h, b.d),
           })
@@ -272,7 +295,7 @@ export default function ShelfDesigner() {
   const hasChildren = (data ?? []).some((l) => l.parentId === location.id)
   const vbW = design.outer.w + M.left + M.right
   const vbH = design.outer.h + M.top + M.bottom
-  const side = (design.outer.w - design.innerW) / 2
+  const { board: t, outer } = design
 
   return (
     <div className="page designer">
@@ -290,11 +313,13 @@ export default function ShelfDesigner() {
           {pathOf(data ?? [], location.id)
             .slice(0, -1)
             .map((l) => l.name)
-            .join(' · ') || '货架'}
+            .join(' · ') || KIND_LABEL[design.kind]}
         </span>
         <h1 className="display small">{location.name}</h1>
         <p className="meta">
-          外 {design.outer.w}×{design.outer.h}×{design.outer.d} · 内宽 {design.innerW} · 内深 {design.innerD} · {design.layers.length} 层
+          外 {outer.w}×{outer.h}×{outer.d} · 内深 {design.innerD} ·{' '}
+          {single ? `${design.columns[0].segments.length} 层` : `${design.columns.length} 列`}
+          {hasDoors && ` · ${DOOR_LABEL[design.doors]}`}
         </p>
       </div>
 
@@ -308,56 +333,67 @@ export default function ShelfDesigner() {
             if (e.target === e.currentTarget) setSelected(null)
           }}
         >
-          {/* 外框与侧板 */}
-          <rect x={0} y={0} width={design.outer.w} height={design.outer.h} className="sh-body" />
-          <rect x={0} y={0} width={side} height={design.outer.h} className="sh-panel" />
-          <rect x={design.outer.w - side} y={0} width={side} height={design.outer.h} className="sh-panel" />
+          {/* 外框 + 侧板 + 顶板 */}
+          <rect x={0} y={0} width={outer.w} height={outer.h} className="sh-body" />
+          <rect x={0} y={0} width={t} height={outer.h} className="sh-panel" />
+          <rect x={outer.w - t} y={0} width={t} height={outer.h} className="sh-panel" />
+          <rect x={0} y={0} width={outer.w} height={t} className="sh-board" />
 
-          {/* 每层：背板 + 下方层板 + 层高标注 */}
-          {rects.map((r, i) => (
-            <g key={i}>
-              <rect x={r.x} y={r.y} width={r.w} height={r.h} className={`sh-layer ${target?.layer === i ? 'hot' : ''}`} />
-              <rect x={side} y={r.y - design.board} width={design.innerW} height={design.board} className="sh-board" />
-              <text x={design.outer.w + 2} y={r.y + r.h / 2} className="sh-dim" dominantBaseline="middle">
-                {r.h}
-              </text>
-              <text x={-1.2} y={r.y + r.h / 2} className="sh-no" dominantBaseline="middle" textAnchor="end">
-                {i + 1}
-              </text>
-            </g>
+          {/* 列之间的竖隔板 */}
+          {dividerXs(design).map((x) => (
+            <rect key={x} x={x} y={t} width={t} height={outer.h - t} className="sh-panel" />
           ))}
-          {rects.length > 0 && (
-            <rect
-              x={side}
-              y={rects[rects.length - 1].y + rects[rects.length - 1].h}
-              width={design.innerW}
-              height={design.board}
-              className="sh-board"
-            />
-          )}
-          {rest > 0.05 && rects.length > 0 && (
-            <rect
-              x={side}
-              y={rects[rects.length - 1].y + rects[rects.length - 1].h + design.board}
-              width={design.innerW}
-              height={rest}
-              className="sh-plinth"
-            />
-          )}
 
-          {/* 宽度标注 */}
-          <line x1={0} x2={design.outer.w} y1={-4} y2={-4} className="sh-dimline" />
-          <text x={design.outer.w / 2} y={-5.5} className="sh-dim" textAnchor="middle">
-            {design.outer.w} cm
+          {/* 每一格 */}
+          {rects.map((r) => (
+            <SegmentShape key={`${r.col}-${r.seg}`} r={r} board={t} hot={target?.col === r.col && target?.seg === r.seg} />
+          ))}
+
+          {/* 每列底部：底板 + 底座 */}
+          {design.columns.map((c, col) => {
+            const y = lastY(col)
+            const rest = columnRest(design, col)
+            const x = rects.find((r) => r.col === col)?.x ?? t
+            return (
+              <g key={col}>
+                <rect x={x} y={y} width={c.w} height={t} className="sh-board" />
+                {rest > 0.05 && <rect x={x} y={y + t} width={c.w} height={rest} className="sh-plinth" />}
+              </g>
+            )
+          })}
+
+          {/* 尺寸标注：总宽；单列时右侧标层高，多列时每格左上角标高度 */}
+          <line x1={0} x2={outer.w} y1={-4} y2={-4} className="sh-dimline" />
+          <text x={outer.w / 2} y={-5.5} className="sh-dim" textAnchor="middle">
+            {outer.w} cm
           </text>
+          {rects.map((r) =>
+            single ? (
+              <g key={`d-${r.seg}`}>
+                <text x={outer.w + 2} y={r.y + r.h / 2} className="sh-dim" dominantBaseline="middle">
+                  {r.h}
+                </text>
+                <text x={-1.2} y={r.y + r.h / 2} className="sh-no" dominantBaseline="middle" textAnchor="end">
+                  {r.seg + 1}
+                </text>
+              </g>
+            ) : (
+              r.kind !== 'drawer' && (
+                <text key={`d-${r.col}-${r.seg}`} x={r.x + 1.5} y={r.y + 4} className="sh-dim small">
+                  {r.h}
+                </text>
+              )
+            ),
+          )}
 
           {/* 已摆的箱子 */}
           <AnimatePresence>
             {design.boxes.map((b) => {
-              const r = rects[b.layer]
+              const r = rectOf(rects, b.col, b.seg)
               if (!r) return null
               const issues = boxIssues(design, b)
               const moving = drag?.movingId === b.id
+              const h = Math.min(b.h, r.h + t)
               return (
                 <motion.g
                   key={b.id}
@@ -370,7 +406,7 @@ export default function ShelfDesigner() {
                 >
                   <motion.rect
                     initial={false}
-                    animate={{ x: r.x + b.x, y: r.y + r.h - Math.min(b.h, r.h + design.board), width: b.w, height: Math.min(b.h, r.h + design.board) }}
+                    animate={{ x: r.x + b.x, y: r.y + r.h - h, width: b.w, height: h }}
                     transition={{ type: 'spring', stiffness: 500, damping: 34 }}
                     rx={0.8}
                     style={{ fill: BOX_COLORS[b.color].fill }}
@@ -378,7 +414,7 @@ export default function ShelfDesigner() {
                   <motion.rect
                     className="sh-handle"
                     initial={false}
-                    animate={{ x: r.x + b.x + b.w / 2 - Math.min(4, b.w * 0.18), y: r.y + r.h - Math.min(b.h, r.h) + Math.min(3, b.h * 0.15), width: Math.min(8, b.w * 0.36) }}
+                    animate={{ x: r.x + b.x + b.w / 2 - Math.min(4, b.w * 0.18), y: r.y + r.h - h + Math.min(3, h * 0.15), width: Math.min(8, b.w * 0.36) }}
                     height={1}
                     rx={0.5}
                   />
@@ -387,33 +423,40 @@ export default function ShelfDesigner() {
             })}
           </AnimatePresence>
 
-          {/* 拖动预览：落点 */}
-          {drag && target && (
-            <rect
-              x={rects[target.layer].x + target.x}
-              y={rects[target.layer].y + rects[target.layer].h - Math.min(drag.box.h, rects[target.layer].h + design.board)}
-              width={drag.box.w}
-              height={Math.min(drag.box.h, rects[target.layer].h + design.board)}
-              rx={0.8}
-              className={`sh-preview ${isBlocking(target.issues) ? 'bad' : target.issues.length ? 'warn' : ''}`}
-            />
-          )}
+          {/* 拖动预览 */}
+          {drag && target && (() => {
+            const r = rectOf(rects, target.col, target.seg)!
+            const h = Math.min(drag.box.h, r.h + t)
+            return (
+              <rect
+                x={r.x + target.x}
+                y={r.y + r.h - h}
+                width={drag.box.w}
+                height={h}
+                rx={0.8}
+                className={`sh-preview ${isBlocking(target.issues) ? 'bad' : target.issues.length ? 'warn' : ''}`}
+              />
+            )
+          })()}
+
+          {/* 门：关上时盖住正面 */}
+          {hasDoors && <Doors design={design} closed={doorsClosed} />}
         </svg>
       </div>
 
       {/* 拖到画布外时，箱子跟着手指走 */}
       {drag && !target && (
         <Overlay>
-        <div
-          className={`drag-ghost ${overTray && drag.movingId ? 'removing' : ''}`}
-          style={{
-            left: drag.clientX - drag.grab * pxPerCm,
-            top: drag.clientY - drag.box.h * pxPerCm * 0.5,
-            width: drag.box.w * pxPerCm,
-            height: drag.box.h * pxPerCm,
-            background: BOX_COLORS[drag.box.color].fill,
-          }}
-        />
+          <div
+            className={`drag-ghost ${overTray && drag.movingId ? 'removing' : ''}`}
+            style={{
+              left: drag.clientX - drag.grab * pxPerCm,
+              top: drag.clientY - drag.box.h * pxPerCm * 0.5,
+              width: drag.box.w * pxPerCm,
+              height: drag.box.h * pxPerCm,
+              background: BOX_COLORS[drag.box.color].fill,
+            }}
+          />
         </Overlay>
       )}
 
@@ -428,8 +471,8 @@ export default function ShelfDesigner() {
         >
           {flashIssue ??
             (drag && target && target.issues.length
-              ? issueText(target.issues[0], design, { ...drag.box, layer: target.layer })
-              : (hints[0] ?? '从下面把收纳箱拖到货架上'))}
+              ? issueText(target.issues[0], design, { ...drag.box, col: target.col, seg: target.seg })
+              : (hints[0] ?? '从下面把收纳箱拖进去'))}
         </motion.p>
       </AnimatePresence>
 
@@ -439,16 +482,15 @@ export default function ShelfDesigner() {
           <span className="selected-name">
             {selectedBox.name}
             <small>
-              {selectedBox.w}×{selectedBox.h}×{selectedBox.d} · 第 {selectedBox.layer + 1} 层
+              {selectedBox.w}×{selectedBox.h}×{selectedBox.d} · {segLabel(design, selectedBox.col, selectedBox.seg)}
             </small>
           </span>
           <button
             className="text-btn"
             onClick={() => {
-              const free = snapX(design, selectedBox.layer, selectedBox.x + selectedBox.w, selectedBox.w)
-              const copy: PlacedBox = { ...selectedBox, id: uid('b-'), x: free }
-              const ok = !isBlocking(boxIssues(design, copy))
-              if (!ok) return setFlashIssue('这一层放不下再一个了')
+              const x = snapX(design, selectedBox.col, selectedBox.seg, selectedBox.x + selectedBox.w, selectedBox.w)
+              const copy: PlacedBox = { ...selectedBox, id: uid('b-'), x }
+              if (isBlocking(boxIssues(design, copy))) return setFlashIssue('这一格放不下再一个了')
               update({ boxes: [...design.boxes, copy] })
               setSelected(copy.id)
             }}
@@ -467,18 +509,15 @@ export default function ShelfDesigner() {
         </div>
       ) : (
         <div className="designer-tools">
-          <button className="pill press" onClick={() => update({ boxes: autoFill(design, () => uid('b-')) })}>
+          {hasDoors && (
+            <button className="pill press" onClick={() => setDoorsClosed((c) => !c)}>
+              {doorsClosed ? '打开门' : '关上门看看'}
+            </button>
+          )}
+          <button className="pill press" onClick={() => (setDoorsClosed(false), update({ boxes: autoFill(design, () => uid('b-')) }))}>
             按推荐摆满
           </button>
-          <button
-            className="pill press"
-            disabled={!design.boxes.length}
-            onClick={() => {
-              let boxes = design.boxes
-              design.layers.forEach((_, i) => (boxes = distributeLayer({ ...design, boxes }, i)))
-              update({ boxes })
-            }}
-          >
+          <button className="pill press" disabled={!design.boxes.length} onClick={() => update({ boxes: distributeAll(design) })}>
             均匀排开
           </button>
           <button className="pill ghost press" disabled={!design.boxes.length} onClick={() => update({ boxes: [] })}>
@@ -492,12 +531,12 @@ export default function ShelfDesigner() {
           <p className="tray-drop">拖到这里移除</p>
         ) : (
           <div className="tray-scroll">
-            {design.palette.map((t) => (
-              <div key={t.id} className="tray-item" onPointerDown={(e) => startFromTray(e, t)}>
-                <span className="tray-box" style={{ aspectRatio: `${t.w} / ${t.h}`, background: BOX_COLORS[t.color].fill }} />
-                <span className="tray-name">{t.name}</span>
+            {design.palette.map((tp) => (
+              <div key={tp.id} className="tray-item" onPointerDown={(e) => startFromTray(e, tp)}>
+                <span className="tray-box" style={{ aspectRatio: `${tp.w} / ${tp.h}`, background: BOX_COLORS[tp.color].fill }} />
+                <span className="tray-name">{tp.name}</span>
                 <span className="tray-size">
-                  {t.w}×{t.h}×{t.d}
+                  {tp.w}×{tp.h}×{tp.d}
                 </span>
               </div>
             ))}
@@ -509,16 +548,16 @@ export default function ShelfDesigner() {
         )}
       </div>
 
-      {!hasChildren && design.boxes.length > 0 && (
+      {!hasChildren && (
         <div className="build-row">
           {buildError && <ErrorBox message={buildError} />}
           <button className="text-btn" disabled={building} onClick={buildLocations}>
-            {building ? '正在建…' : `建成位置：${design.layers.length} 层 · ${design.boxes.length} 个收纳盒 →`}
+            {building ? '正在建…' : `建成位置：${rects.length} 格 · ${design.boxes.length} 个收纳盒 →`}
           </button>
         </div>
       )}
 
-      <Sheet open={specOpen} title="货架规格" onClose={() => setSpecOpen(false)}>
+      <Sheet open={specOpen} title={`${KIND_LABEL[design.kind]}规格`} onClose={() => setSpecOpen(false)}>
         <ShelfSpecForm
           initial={design}
           onSubmit={(d) => {
@@ -531,13 +570,103 @@ export default function ShelfDesigner() {
 
       <Sheet open={customOpen} title="自定义收纳箱" onClose={() => setCustomOpen(false)}>
         <CustomBoxForm
-          onSubmit={(t) => {
-            update({ palette: [...design.palette, t] })
+          onSubmit={(tp) => {
+            update({ palette: [...design.palette, tp] })
             setCustomOpen(false)
           }}
         />
       </Sheet>
     </div>
+  )
+}
+
+/** 一格：普通格画背板；挂衣区多一根挂杆；抽屉画面板和拉手 */
+function SegmentShape({ r, board, hot }: { r: SegRect; board: number; hot: boolean }) {
+  if (r.kind === 'drawer') {
+    const handleW = Math.min(14, r.w * 0.3)
+    return (
+      <g>
+        <rect x={r.x + 0.4} y={r.y + 0.4} width={r.w - 0.8} height={r.h - 0.8} rx={0.6} className="sh-drawer" />
+        <rect x={r.x + r.w / 2 - handleW / 2} y={r.y + Math.min(4, r.h * 0.25)} width={handleW} height={1.2} rx={0.6} className="sh-handle" />
+      </g>
+    )
+  }
+  return (
+    <g>
+      <rect x={r.x} y={r.y} width={r.w} height={r.h} className={`sh-layer ${hot ? 'hot' : ''}`} />
+      <rect x={r.x} y={r.y - board} width={r.w} height={board} className="sh-board" />
+      {r.kind === 'hang' && (
+        <g className="sh-rod">
+          <line x1={r.x + 1} x2={r.x + r.w - 1} y1={r.y + 5} y2={r.y + 5} />
+          {/* 几个衣架示意 */}
+          {[0.25, 0.45, 0.65].map((f) => (
+            <path
+              key={f}
+              d={`M ${r.x + r.w * f} ${r.y + 5} l 0 2 l -5 4 l 10 0 l -5 -4`}
+              className="sh-hanger"
+            />
+          ))}
+        </g>
+      )}
+    </g>
+  )
+}
+
+/** 门：对开门每列一扇，从铰链一侧转开；推拉门两扇，往两边滑开 */
+function Doors({ design, closed }: { design: ShelfDesign; closed: boolean }) {
+  const { outer, board } = design
+  const plinth = Math.min(...design.columns.map((_, i) => Math.max(0, columnRest(design, i))))
+  const h = outer.h - plinth
+  const ease = 'transform 0.7s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.4s'
+
+  if (design.doors === 'sliding') {
+    const w = outer.w / 2 + board
+    return (
+      <g className="sh-doors" pointerEvents={closed ? 'auto' : 'none'}>
+        {[0, 1].map((i) => (
+          <g
+            key={i}
+            style={{
+              transform: closed ? 'none' : `translateX(${i === 0 ? -w * 0.9 : w * 0.9}px)`,
+              opacity: closed ? 1 : 0,
+              transition: ease,
+            }}
+          >
+            <rect x={i === 0 ? 0 : outer.w - w} y={0} width={w} height={h} className="sh-door" />
+            <rect x={i === 0 ? w - 4 : outer.w - w + 3} y={h * 0.4} width={1} height={14} rx={0.5} className="sh-handle" />
+          </g>
+        ))}
+      </g>
+    )
+  }
+
+  // 对开门：每列一扇；左半边的门铰链在左，右半边的在右
+  const n = design.columns.length
+  let x = 0
+  return (
+    <g className="sh-doors" pointerEvents={closed ? 'auto' : 'none'}>
+      {design.columns.map((c, i) => {
+        const left = x
+        const w = c.w + board * ((i === 0 ? 1 : 0.5) + (i === n - 1 ? 1 : 0.5))
+        x += w
+        const hingeLeft = n === 1 || i < n / 2
+        const hingeX = hingeLeft ? left : left + w
+        return (
+          <g
+            key={i}
+            style={{
+              transformOrigin: `${hingeX}px 0px`,
+              transform: `scaleX(${closed ? 1 : 0.04})`,
+              opacity: closed ? 1 : 0.6,
+              transition: ease,
+            }}
+          >
+            <rect x={left} y={0} width={w} height={h} className="sh-door" />
+            <rect x={hingeLeft ? left + w - 4 : left + 3} y={h * 0.42} width={1} height={14} rx={0.5} className="sh-handle" />
+          </g>
+        )
+      })}
+    </g>
   )
 }
 
@@ -590,4 +719,3 @@ function CustomBoxForm({ onSubmit }: { onSubmit: (t: BoxType) => void }) {
     </form>
   )
 }
-

@@ -9,6 +9,7 @@ import { Ink, vt } from '../components/motion'
 import { ThemePicker } from '../components/ThemePicker'
 import { Empty, ErrorBox, Loading, Sheet } from '../components/ui'
 import { EntranceContext, greeting, haptic, solarTerm, useCycle, useFirstEntrance } from '../lib/motion'
+import { normalizeDesign, type FurnitureKind } from '../lib/shelf'
 import { childrenOf, descendantIds, fillOf } from '../lib/tree'
 import { useAsync } from '../lib/useAsync'
 import { errorText } from '../lib/util'
@@ -22,7 +23,7 @@ export default function Home() {
   const [input, setInput] = useState(keyword)
   const [focused, setFocused] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [tool, setTool] = useState<'shelf' | 'plan' | null>(null)
+  const [tool, setTool] = useState<FurnitureKind | 'plan' | 'room' | null>(null)
   const hint = useCycle(HINTS.length, 2200, !input)
   const first = useFirstEntrance('home')
 
@@ -128,8 +129,16 @@ export default function Home() {
             </section>
 
             <section className="rise" style={stagger(6)}>
-              <SectionHead title="工具" count={2} unit="个" />
+              <SectionHead title="工具" count={4} unit="个" />
               <ol className="room-index">
+                <li>
+                  <button onClick={() => setTool('room')}>
+                    <Icon name="home" size={18} className="ri-no" />
+                    <span className="ri-name">房间布局</span>
+                    <i className="ri-leader" />
+                    <Icon name="chevron" size={16} className="ri-count" />
+                  </button>
+                </li>
                 <li>
                   <button onClick={() => setTool('shelf')}>
                     <Icon name="ruler" size={18} className="ri-no" />
@@ -139,8 +148,16 @@ export default function Home() {
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => setTool('plan')}>
+                  <button onClick={() => setTool('cabinet')}>
                     <Icon name="box" size={18} className="ri-no" />
+                    <span className="ri-name">柜子设计</span>
+                    <i className="ri-leader" />
+                    <Icon name="chevron" size={16} className="ri-count" />
+                  </button>
+                </li>
+                <li>
+                  <button onClick={() => setTool('plan')}>
+                    <Icon name="plus" size={18} className="ri-no" />
                     <span className="ri-name">规划收纳箱</span>
                     <i className="ri-leader" />
                     <Icon name="chevron" size={16} className="ri-count" />
@@ -156,8 +173,28 @@ export default function Home() {
           </>
         )}
 
-        <Sheet open={tool === 'shelf'} title="货架设计" onClose={() => setTool(null)}>
-          <ShelfLauncher locations={locations} />
+        <Sheet open={tool === 'shelf' || tool === 'cabinet'} title={tool === 'cabinet' ? '柜子设计' : '货架设计'} onClose={() => setTool(null)}>
+          <ShelfLauncher key={tool} kind={tool === 'cabinet' ? 'cabinet' : 'shelf'} locations={locations} />
+        </Sheet>
+
+        <Sheet open={tool === 'room'} title="房间布局" onClose={() => setTool(null)}>
+          <p className="meta">选一个房间：量好尺寸、标上门窗，再把货架和柜子拖进去看看放哪合适。</p>
+          <nav className="menu-links">
+            {rooms.map((r) => (
+              <Link key={r.id} to={`/room/${r.id}`} viewTransition>
+                <span>
+                  {r.name}
+                  {r.plan && (
+                    <small className="launcher-meta">
+                      {' '}
+                      · {r.plan.w}×{r.plan.d} · {r.plan.items.length} 件家具
+                    </small>
+                  )}
+                </span>
+                <Icon name="chevron" size={16} />
+              </Link>
+            ))}
+          </nav>
         </Sheet>
 
         <Sheet open={tool === 'plan'} title="规划收纳箱" onClose={() => setTool(null)}>
@@ -227,7 +264,7 @@ function RoomIndex({ rooms, locations, items }: { rooms: StorageLocation[]; loca
 }
 
 /** 货架设计入口：打开已有货架，或在某个房间新建一个 */
-function ShelfLauncher({ locations }: { locations: StorageLocation[] }) {
+function ShelfLauncher({ kind, locations }: { kind: FurnitureKind; locations: StorageLocation[] }) {
   const nav = useNavigate()
   const rooms = childrenOf(locations, null)
   const shelves = locations.filter((l) => l.type === 'furniture')
@@ -240,8 +277,13 @@ function ShelfLauncher({ locations }: { locations: StorageLocation[] }) {
     setBusy(true)
     setError(undefined)
     try {
-      const shelf = await api.createLocation({ parentId: room, name: '新货架', type: 'furniture', visibility: 'open' })
-      nav(`/shelf/${shelf.id}`, { viewTransition: true })
+      const created = await api.createLocation({
+        parentId: room,
+        name: kind === 'cabinet' ? '新柜子' : '新货架',
+        type: 'furniture',
+        visibility: kind === 'cabinet' ? 'hidden' : 'open',
+      })
+      nav(`/shelf/${created.id}?kind=${kind}`, { viewTransition: true })
     } catch (e) {
       setError(errorText(e))
       setBusy(false)
@@ -262,7 +304,7 @@ function ShelfLauncher({ locations }: { locations: StorageLocation[] }) {
       </div>
       {error && <ErrorBox message={error} />}
       <button className="btn-ink press" disabled={busy || !room} onClick={create}>
-        {busy ? '正在建…' : '新建货架，开始设计'}
+        {busy ? '正在建…' : kind === 'cabinet' ? '新建柜子，开始设计' : '新建货架，开始设计'}
       </button>
 
       {shelves.length > 0 && (
@@ -276,7 +318,7 @@ function ShelfLauncher({ locations }: { locations: StorageLocation[] }) {
                   {s.shelf && (
                     <small className="launcher-meta">
                       {' '}
-                      · {s.shelf.layers.length} 层 · {s.shelf.boxes.length} 个箱子
+                      · {normalizeDesign(s.shelf).kind === 'cabinet' ? '柜子' : '货架'} · {normalizeDesign(s.shelf).boxes.length} 个箱子
                     </small>
                   )}
                 </span>

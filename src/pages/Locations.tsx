@@ -8,6 +8,7 @@ import { LocationForm, type LocationDraft } from '../components/LocationForm'
 import { vt } from '../components/motion'
 import { Empty, ErrorBox, Loading, Sheet, TopBar } from '../components/ui'
 import { boxCapacity, type BoxPlan, type InnerSize } from '../lib/boxPlan'
+import { normalizeDesign } from '../lib/shelf'
 import { CHILD_TYPE, TYPE_LABEL, VISIBILITY_LABEL, ZONE_LABEL } from '../lib/labels'
 import { childrenOf, descendantIds, fillOf, pathOf } from '../lib/tree'
 import { EntranceContext, useFirstEntrance } from '../lib/motion'
@@ -224,18 +225,40 @@ export default function Locations() {
         </p>
       )}
 
+      {current.type === 'room' && (
+        <Link to={`/room/${current.id}`} viewTransition className="plan-entry press">
+          <Icon name="home" size={20} />
+          <span>
+            {current.plan ? (
+              <>
+                {current.plan.w}×{current.plan.d} cm · {current.plan.items.length} 件家具
+                <small>房间布局</small>
+              </>
+            ) : (
+              '画出房间，看看货架放哪合适'
+            )}
+          </span>
+          <Icon name="chevron" size={16} />
+        </Link>
+      )}
+
       {current.type === 'furniture' && (
         <Link to={`/shelf/${current.id}`} viewTransition className="plan-entry press">
           <Icon name="ruler" size={20} />
           <span>
             {current.shelf ? (
-              <>
-                外 {current.shelf.outer.w}×{current.shelf.outer.h}×{current.shelf.outer.d} · {current.shelf.layers.length} 层 ·{' '}
-                {current.shelf.boxes.length} 个箱子
-                <small>货架设计</small>
-              </>
+              (() => {
+                const s = normalizeDesign(current.shelf)
+                return (
+                  <>
+                    外 {s.outer.w}×{s.outer.h}×{s.outer.d} ·{' '}
+                    {s.columns.length > 1 ? `${s.columns.length} 列` : `${s.columns[0].segments.length} 层`} · {s.boxes.length} 个箱子
+                    <small>{s.kind === 'cabinet' ? '柜子设计' : '货架设计'}</small>
+                  </>
+                )
+              })()
             ) : (
-              '画出这个货架，摆摆收纳箱'
+              '画出这件家具，摆摆收纳箱'
             )}
           </span>
           <Icon name="chevron" size={16} />

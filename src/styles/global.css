@@ -3083,3 +3083,292 @@ html.ua-transition::view-transition-new(*) {
   font-size: 12px;
   color: var(--ink-2);
 }
+
+/* ============================================================
+   柜子：抽屉 / 挂衣区 / 门 + 规格表里的格子编辑
+   ============================================================ */
+
+.sh-drawer {
+  fill: var(--paper-2);
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 0.9px;
+}
+
+.sh-rod line {
+  stroke: var(--ink-2);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+.sh-hanger {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+}
+
+.sh-door {
+  fill: color-mix(in srgb, var(--card) 94%, transparent);
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+}
+
+.sh-dim.small {
+  font-size: 2.4px;
+  fill: var(--ink-3);
+}
+
+.seg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.seg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.seg-name {
+  width: 4em;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.seg-kinds {
+  display: flex;
+  background: var(--paper-2);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.seg-kinds button {
+  width: 30px;
+  height: 26px;
+  border-radius: 999px;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.seg-kinds button.on {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--shadow) 10%, transparent);
+}
+
+.seg-input {
+  flex: 1;
+}
+
+.seg-input input {
+  text-align: right;
+  font-size: 16px;
+  padding: 6px 0;
+}
+
+.seg-unit {
+  color: var(--ink-3);
+}
+
+.seg-del {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-size: 18px;
+}
+
+.seg-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.seg-foot .text-btn {
+  padding-left: 0;
+}
+
+/* ============================================================
+   房间布局（俯视图）
+   ============================================================ */
+
+.room-svg {
+  height: min(50vh, 440px);
+}
+
+.rp-floor {
+  fill: var(--card);
+}
+
+.rp-wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6px;
+}
+
+.rp-gap {
+  fill: var(--paper);
+  stroke: none;
+}
+
+.rp-window line {
+  stroke: var(--ink-2);
+  stroke-width: 1px;
+}
+
+.rp-swing-zone {
+  fill: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.rp-leaf {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.rp-arc {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+
+.rp-dim {
+  font-size: 0.85em;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-item {
+  cursor: grab;
+}
+
+.rp-body {
+  fill: var(--paper-2);
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 1px;
+}
+
+.rp-item.mine .rp-body {
+  fill: color-mix(in srgb, var(--shu) 10%, var(--paper-2));
+}
+
+.rp-front {
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linecap: round;
+}
+
+.rp-name {
+  fill: var(--ink);
+  font-family: var(--serif);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.rp-zone {
+  fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  stroke: var(--ink-3);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+}
+
+.rp-zone.bad {
+  fill: color-mix(in srgb, var(--shu) 12%, transparent);
+  stroke: var(--shu);
+}
+
+.rp-item.warn .rp-body {
+  stroke: var(--shu);
+  stroke-dasharray: 4 3;
+}
+
+.rp-item.selected .rp-body {
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-dasharray: none;
+}
+
+.rp-item.ghost {
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.rp-item.bad .rp-body {
+  fill: color-mix(in srgb, var(--shu) 20%, transparent);
+  stroke: var(--shu);
+  stroke-width: 2px;
+}
+
+.rp-spot rect {
+  fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  cursor: pointer;
+  animation: spot-pulse 1.6s ease-in-out infinite;
+}
+
+.rp-spot text {
+  fill: var(--ink);
+  font-family: var(--serif);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+@keyframes spot-pulse {
+  50% {
+    fill: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+}
+
+.tray-item.placed {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tray-item.mine .tray-box {
+  background: color-mix(in srgb, var(--shu) 10%, var(--paper-2));
+}
+
+.tray-item.mine .tray-name::after {
+  content: '我的';
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--shu);
+}
+
+.tray-item .tray-box:not([style*='background']) {
+  background: var(--paper-2);
+}
+
+.opening-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.opening-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opening-head .segmented {
+  flex: 1;
+}
+
+.opening-kind {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 16px;
+}

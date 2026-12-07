@@ -11,6 +11,7 @@ export type ItemSize = 'S' | 'M' | 'L'
 
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'rare'
 
+import type { RoomPlan } from './lib/roomPlan'
 import type { ShelfDesign } from './lib/shelf'
 
 export interface StorageLocation {
@@ -30,6 +31,8 @@ export interface StorageLocation {
   inner?: { w: number; h: number; d: number }
   /** 货架设计（家具用）：外尺寸、层高、摆放的收纳箱 */
   shelf?: ShelfDesign
+  /** 房间布局（房间用）：尺寸、门窗、家具摆放 */
+  plan?: RoomPlan
   note?: string
   createdAt: number
 }

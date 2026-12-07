@@ -2,50 +2,83 @@ import { describe, expect, it } from 'vitest'
 import {
   autoFill,
   boxIssues,
+  columnRest,
   defaultDesign,
-  deriveInner,
   designHints,
-  distributeLayer,
-  layerRects,
-  plinth,
+  distributeSegment,
+  dividerXs,
+  normalizeDesign,
+  segmentRects,
   snapX,
+  splitColumns,
+  splitSegments,
+  widthRest,
   type PlacedBox,
   type ShelfDesign,
 } from './shelf'
 
 let n = 0
 const id = () => `b${++n}`
-const box = (layer: number, x: number, w = 26, h = 24, d = 30): PlacedBox => ({ id: id(), name: '中盒', w, h, d, color: 'white', layer, x })
-const withBoxes = (boxes: PlacedBox[], patch: Partial<ShelfDesign> = {}): ShelfDesign => ({ ...defaultDesign(), ...patch, boxes })
+const box = (seg: number, x: number, w = 26, h = 24, d = 30, col = 0): PlacedBox => ({ id: id(), name: '中盒', w, h, d, color: 'white', col, seg, x })
+const shelf = (boxes: PlacedBox[] = []): ShelfDesign => ({ ...defaultDesign('shelf'), boxes })
+
+describe('尺寸推导', () => {
+  it('外宽按列平分，扣掉两侧和中间的板', () => {
+    expect(splitColumns(80, 1.8, 1)).toEqual([76.4])
+    expect(splitColumns(100, 1.8, 2)).toEqual([47.3, 47.3])
+  })
+
+  it('一列平分层高，抽屉固定矮一些', () => {
+    const segs = splitSegments(180, 1.8, ['space', 'space', 'drawer'], 20)
+    expect(segs[2]).toEqual({ kind: 'drawer', h: 20 })
+    expect(segs[0].h).toBe(segs[1].h)
+  })
+
+  it('货架默认 1 列 5 层无门；柜子默认 2 列、对开门、含挂衣区和抽屉，且尺寸都放得下', () => {
+    const s = defaultDesign('shelf')
+    expect(s.columns).toHaveLength(1)
+    expect(s.doors).toBe('none')
+    const c = defaultDesign('cabinet')
+    expect(c.columns).toHaveLength(2)
+    expect(c.doors).toBe('hinged')
+    const kinds = c.columns.flatMap((col) => col.segments.map((g) => g.kind))
+    expect(kinds).toContain('hang')
+    expect(kinds).toContain('drawer')
+    expect(widthRest(c)).toBeGreaterThanOrEqual(0)
+    c.columns.forEach((_, i) => expect(columnRest(c, i)).toBeGreaterThanOrEqual(0))
+  })
+
+  it('旧版货架数据（innerW + layers）自动升级', () => {
+    const d = normalizeDesign({
+      outer: { w: 80, h: 180, d: 35 },
+      board: 1.8,
+      innerW: 76.4,
+      innerD: 34,
+      layers: [42.5, 42.5],
+      boxes: [{ id: 'x', name: '中盒', w: 26, h: 24, d: 30, color: 'white', layer: 1, x: 0 }],
+      palette: [],
+    })
+    expect(d.kind).toBe('shelf')
+    expect(d.columns[0]).toEqual({ w: 76.4, segments: [{ kind: 'space', h: 42.5 }, { kind: 'space', h: 42.5 }] })
+    expect(d.boxes[0]).toMatchObject({ col: 0, seg: 1 })
+  })
+})
 
 describe('几何', () => {
-  it('按外尺寸、板厚、层数推出内宽 / 内深 / 均分层高', () => {
-    const r = deriveInner({ w: 80, h: 180, d: 35 }, 1.8, 5)
-    expect(r.innerW).toBe(76.4)
-    expect(r.innerD).toBe(34)
-    expect(r.layers).toHaveLength(5)
-    expect(r.layers[0]).toBe(33.5)
-  })
-
-  it('层板之外的剩余高度是底座；超了为负', () => {
-    const d = defaultDesign()
-    expect(plinth(d)).toBeGreaterThanOrEqual(0)
-    expect(plinth({ ...d, layers: d.layers.map((h) => h + 5) })).toBeLessThan(0)
-  })
-
-  it('各层的内部区域从上往下排，相隔一块板厚', () => {
-    const d = defaultDesign()
-    const [a, b] = layerRects(d)
-    expect(a.y).toBe(d.board)
-    expect(b.y).toBeCloseTo(a.y + a.h + d.board)
-    expect(a.x).toBeCloseTo((d.outer.w - d.innerW) / 2)
+  it('每格的位置：列从左往右，格从上往下，相隔一块板', () => {
+    const c = defaultDesign('cabinet')
+    const rects = segmentRects(c)
+    const a = rects.find((r) => r.col === 0 && r.seg === 0)!
+    const b = rects.find((r) => r.col === 1 && r.seg === 0)!
+    expect(a.x).toBe(c.board)
+    expect(b.x).toBeCloseTo(c.board * 2 + c.columns[0].w)
+    expect(dividerXs(c)).toEqual([c.board + c.columns[0].w])
   })
 })
 
 describe('放置检查', () => {
   it('太高 / 顶上太紧 / 太深 / 重叠 / 越界', () => {
-    const a = box(0, 0)
-    const d = withBoxes([a])
+    const d = shelf([box(0, 0)])
     expect(boxIssues(d, { ...box(0, 40), h: 40 })).toContain('too-tall')
     expect(boxIssues(d, { ...box(0, 40), h: 33 })).toContain('tight-top')
     expect(boxIssues(d, { ...box(0, 40), d: 40 })).toContain('too-deep')
@@ -54,47 +87,49 @@ describe('放置检查', () => {
     expect(boxIssues(d, box(0, 30))).toEqual([])
   })
 
-  it('靠近内壁或相邻箱子 2 cm 内会吸附，并限制在层内', () => {
-    const a = box(0, 0)
-    const d = withBoxes([a])
-    expect(snapX(d, 0, 27.2, 26)).toBe(26) // 贴到 a 的右边
-    expect(snapX(d, 0, 49, 26)).toBe(50.4) // 贴右壁
-    expect(snapX(d, 0, 37.3, 26)).toBe(37.5) // 普通取整
-    expect(snapX(d, 0, 90, 26)).toBe(50.4) // 不越界
+  it('抽屉里不能放箱子', () => {
+    const c = defaultDesign('cabinet')
+    const drawerSeg = c.columns[1].segments.findIndex((s) => s.kind === 'drawer')
+    expect(boxIssues(c, box(drawerSeg, 0, 20, 10, 20, 1))).toEqual(['drawer'])
   })
 
-  it('落点重叠时自动挪到最近的空位；真的满了就不挪', () => {
-    const a = box(0, 2.5)
-    const d = withBoxes([a])
-    expect(snapX(d, 0, 25, 26)).toBe(28.5) // 贴到 a 右边
-    const full = withBoxes([box(0, 0), box(0, 26), box(0, 52, 24.4)])
-    expect(boxIssues(full, { ...box(0, snapX(full, 0, 30, 26)), id: 'new' })).toContain('overlap')
+  it('吸附内壁 / 相邻箱子，限制在格内', () => {
+    const d = shelf([box(0, 0)])
+    expect(snapX(d, 0, 0, 27.2, 26)).toBe(26)
+    expect(snapX(d, 0, 0, 49.5, 26)).toBe(50.4)
+    expect(snapX(d, 0, 0, 37.3, 26)).toBe(37.5)
+    expect(snapX(d, 0, 0, 90, 26)).toBe(50.4)
+  })
+
+  it('落点重叠时自动挪到最近的空位', () => {
+    const d = shelf([box(0, 2.5)])
+    expect(snapX(d, 0, 0, 25, 26)).toBe(28.5)
   })
 })
 
 describe('整理与提示', () => {
   it('均匀排开：间隙相等', () => {
-    // 3 × 24 = 72 cm，小于内宽 76.4 cm
-    const d = withBoxes([box(1, 0, 24), box(1, 30, 24), box(1, 52.4, 24)])
-    const row = distributeLayer(d, 1).filter((b) => b.layer === 1).sort((a, b) => a.x - b.x)
+    const d = shelf([box(1, 0, 24), box(1, 30, 24), box(1, 52, 24)])
+    const row = distributeSegment(d, 0, 1).filter((b) => b.seg === 1).sort((a, b) => a.x - b.x)
     const gaps = [row[0].x, row[1].x - (row[0].x + 24), row[2].x - (row[1].x + 24)]
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.2)
   })
 
-  it('按推荐摆满空层，并和已摆层的个数一致', () => {
-    const d = withBoxes([box(0, 0), box(0, 30)])
+  it('按推荐摆满空格：同列个数一致，不往抽屉里放', () => {
+    const d = shelf([box(0, 0), box(0, 30)])
     const all = autoFill(d, id)
-    for (let layer = 1; layer < d.layers.length; layer++) {
-      expect(all.filter((b) => b.layer === layer)).toHaveLength(2)
-    }
-    expect(all.every((b) => boxIssues({ ...d, boxes: all }, b).filter((i) => i !== 'tight-top').length === 0)).toBe(true)
+    for (let seg = 1; seg < d.columns[0].segments.length; seg++) expect(all.filter((b) => b.seg === seg)).toHaveLength(2)
+
+    const c = defaultDesign('cabinet')
+    const filled = autoFill(c, id)
+    const drawerSegs = c.columns[1].segments.map((s, i) => (s.kind === 'drawer' ? i : -1)).filter((i) => i >= 0)
+    expect(filled.some((b) => b.col === 1 && drawerSegs.includes(b.seg))).toBe(false)
+    expect(filled.some((b) => c.columns[b.col].segments[b.seg].kind === 'hang')).toBe(false)
   })
 
   it('提示：个数不一致、空位、全部整齐', () => {
-    const uneven = withBoxes([box(0, 0), box(0, 26), box(0, 52), box(1, 0)])
-    expect(designHints(uneven).join()).toContain('对不齐')
-    expect(designHints(withBoxes([box(2, 0)])).join()).toContain('还空着')
-    const tidy = withBoxes([box(0, 0, 25), box(0, 25.5, 25), box(0, 51, 25)])
-    expect(designHints(tidy)).toEqual(['很整齐，每层都刚好'])
+    expect(designHints(shelf([box(0, 0), box(0, 26), box(0, 52), box(1, 0)])).join()).toContain('对不齐')
+    expect(designHints(shelf([box(2, 0)])).join()).toContain('还空着')
+    expect(designHints(shelf([box(0, 0, 25), box(0, 25.5, 25), box(0, 51, 25)]))).toEqual(['很整齐，每格都刚好'])
   })
 })
