@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router-dom'
 import { TabBar } from './components/TabBar'
 import Capture from './pages/Capture'
 import Guide from './pages/Guide'
@@ -7,24 +7,38 @@ import ItemDetail from './pages/ItemDetail'
 import Locations from './pages/Locations'
 import Settings from './pages/Settings'
 
-export default function App() {
+function Layout() {
   return (
-    <BrowserRouter basename={import.meta.env.BASE_URL}>
-      <div className="app">
-        <main className="main">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/capture" element={<Capture />} />
-            <Route path="/items/:id" element={<ItemDetail />} />
-            <Route path="/locations" element={<Locations />} />
-            <Route path="/locations/:id" element={<Locations />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/guide" element={<Guide />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-        <TabBar />
-      </div>
-    </BrowserRouter>
+    <div className="app">
+      <main className="main">
+        <Outlet />
+      </main>
+      <TabBar />
+      <ScrollRestoration />
+    </div>
   )
+}
+
+// data router 才支持 viewTransition（页面切换时的共享元素动画）
+const router = createBrowserRouter(
+  [
+    {
+      element: <Layout />,
+      children: [
+        { path: '/', element: <Home /> },
+        { path: '/capture', element: <Capture /> },
+        { path: '/items/:id', element: <ItemDetail /> },
+        { path: '/locations', element: <Locations /> },
+        { path: '/locations/:id', element: <Locations /> },
+        { path: '/settings', element: <Settings /> },
+        { path: '/guide', element: <Guide /> },
+        { path: '*', element: <Navigate to="/" replace /> },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL },
+)
+
+export default function App() {
+  return <RouterProvider router={router} />
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Ink, Reveal } from '../components/motion'
 import { TopBar } from '../components/ui'
 
 interface Principle {
@@ -60,12 +61,18 @@ export default function Guide() {
   return (
     <div className="page guide">
       <TopBar back />
-      <span className="eyebrow rise">收纳心法 · Principles</span>
-      <h1 className="display rise">
-        少一点，
-        <br />
-        放好一点。
-      </h1>
+      <div className="guide-head">
+        <div>
+          <span className="eyebrow rise">收纳心法 · Principles</span>
+          <h1 className="display">
+            <Ink text={'少一点，\n放好一点。'} delay={120} />
+          </h1>
+        </div>
+        {/* 竖排装饰 */}
+        <span className="tategaki" aria-hidden="true">
+          整理・收纳・留白
+        </span>
+      </div>
 
       <ol className="principles">
         {PRINCIPLES.map((p, i) => {
@@ -88,7 +95,7 @@ export default function Guide() {
         })}
       </ol>
 
-      <section className="rise" style={{ ['--i' as string]: 10 }}>
+      <Reveal>
         <h2 className="label">
           <span>整理的顺序</span>
           <small>Flow</small>
@@ -96,9 +103,9 @@ export default function Guide() {
         <div className="flow">
           <Steps steps={FLOW} />
         </div>
-      </section>
+      </Reveal>
 
-      <section className="rise" style={{ ['--i' as string]: 11 }}>
+      <Reveal>
         <h2 className="label">
           <span>从哪里开始</span>
           <small>Start</small>
@@ -107,7 +114,7 @@ export default function Guide() {
         <div className="flow light">
           <Steps steps={ORDER} />
         </div>
-      </section>
+      </Reveal>
     </div>
   )
 }

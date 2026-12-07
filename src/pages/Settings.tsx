@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, IS_MOCK } from '../api'
+import { ThemePicker } from '../components/ThemePicker'
 import { TopBar } from '../components/ui'
 import { errorText } from '../lib/util'
 
@@ -24,6 +25,14 @@ export default function Settings() {
 
       <section className="rise" style={{ ['--i' as string]: 1 }}>
         <h2 className="label">
+          <span>主题</span>
+          <small>Theme</small>
+        </h2>
+        <ThemePicker />
+      </section>
+
+      <section className="rise" style={{ ['--i' as string]: 2 }}>
+        <h2 className="label">
           <span>数据</span>
         </h2>
         <p className="meta">{IS_MOCK ? '示例模式：数据存在这个浏览器里，AI 是模拟的。' : '数据存在家里的 Mac mini 上。'}</p>
@@ -35,7 +44,7 @@ export default function Settings() {
         {msg && <p className="meta">{msg}</p>}
       </section>
 
-      <section className="rise" style={{ ['--i' as string]: 2 }}>
+      <section className="rise" style={{ ['--i' as string]: 3 }}>
         <h2 className="label">
           <span>参考</span>
         </h2>

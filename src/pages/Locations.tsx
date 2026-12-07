@@ -4,6 +4,7 @@ import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { FillBar, FillRing, ItemGrid, roomTone, RoomTile, stagger } from '../components/ItemBits'
 import { LocationForm, type LocationDraft } from '../components/LocationForm'
+import { vt } from '../components/motion'
 import { Empty, ErrorBox, Loading, Sheet, TopBar } from '../components/ui'
 import { CHILD_TYPE, TYPE_LABEL, VISIBILITY_LABEL, ZONE_LABEL } from '../lib/labels'
 import { childrenOf, descendantIds, fillOf, pathOf } from '../lib/tree'
@@ -134,7 +135,7 @@ export default function Locations() {
         }
       />
 
-      <div className="loc-head rise" style={{ background: roomTone(locations, current.id) }}>
+      <div className="loc-head" style={{ ...vt(`loc-${current.id}`), background: roomTone(locations, current.id) }}>
         <div>
           <span className="eyebrow">
             {path
@@ -149,7 +150,7 @@ export default function Locations() {
       </div>
       {fill?.over && (
         <p className="hint-shu">
-          超过七五一的 {Math.round(fill.limit * 100)}%，该减一减了 · <Link to="/guide">为什么？</Link>
+          超过七五一的 {Math.round(fill.limit * 100)}%，该减一减了 · <Link to="/guide" viewTransition>为什么？</Link>
         </p>
       )}
 
@@ -162,7 +163,13 @@ export default function Locations() {
             {children.map((l, i) => {
               const f = fillOf(l, locations, items)
               return (
-                <Link key={l.id} to={`/locations/${l.id}`} className="drawer-row rise press" style={stagger(i + 1)}>
+                <Link
+                  key={l.id}
+                  to={`/locations/${l.id}`}
+                  viewTransition
+                  className="drawer-row rise press"
+                  style={{ ...stagger(i + 1), ...vt(`loc-${l.id}`) }}
+                >
                   <span className="drawer-row-name">
                     {l.name}
                     {f.over && <i className="dot-shu" />}

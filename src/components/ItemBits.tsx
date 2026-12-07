@@ -1,25 +1,39 @@
-import type { CSSProperties } from 'react'
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
+import type { CSSProperties, PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { haptic, useCountUp } from '../lib/motion'
 import { childrenOf, descendantIds, fillOf, pathOf, type Fill } from '../lib/tree'
 import type { Item, StorageLocation } from '../types'
+import { vt } from './motion'
 
-/** 日本传统色的淡色版：若竹 / 生成 / 藍白 / 桜鼠 / 鶸 / 藤 */
-const ROOM_TONES = ['#DCE3D6', '#ECDFCC', '#D8E0E6', '#EBD6CF', '#E3DFC8', '#DDD6E1']
+/** 房间色取自主题变量 --tone-0..5（日本传统色的淡色版，深色主题里是对应的暗色） */
+const TONE_COUNT = 6
 
 export function roomTone(locations: StorageLocation[], locationId: string | null | undefined) {
   const room = pathOf(locations, locationId)[0]
   const idx = room ? childrenOf(locations, null).findIndex((r) => r.id === room.id) : 0
-  return ROOM_TONES[Math.max(0, idx) % ROOM_TONES.length]
+  return `var(--tone-${Math.max(0, idx) % TONE_COUNT})`
 }
 
 /** 交错入场动画的序号 */
 export const stagger = (i: number) => ({ '--i': i }) as CSSProperties
 
-export function ItemThumb({ item, size }: { item: Pick<Item, 'photo' | 'emoji' | 'name'>; size?: number }) {
-  const style = size ? { width: size, height: size, fontSize: size * 0.48 } : undefined
+export function ItemThumb({
+  item,
+  size,
+  transitionName,
+}: {
+  item: Pick<Item, 'photo' | 'emoji' | 'name'>
+  size?: number
+  transitionName?: string
+}) {
+  const style = {
+    ...(size ? { width: size, height: size, fontSize: size * 0.48 } : {}),
+    ...(transitionName ? vt(transitionName) : {}),
+  }
   return (
     <div className={`thumb ${size ? '' : 'fluid'}`} style={style}>
-      {item.photo ? <img src={item.photo} alt={item.name} /> : <span>{item.emoji ?? '📦'}</span>}
+      {item.photo ? <img src={item.photo} alt={item.name} /> : <span className="thumb-emoji">{item.emoji ?? '📦'}</span>}
     </div>
   )
 }
@@ -27,8 +41,8 @@ export function ItemThumb({ item, size }: { item: Pick<Item, 'photo' | 'emoji' |
 export function ItemTile({ item, locations, i = 0 }: { item: Item; locations: StorageLocation[]; i?: number }) {
   const here = pathOf(locations, item.locationId).at(-1)
   return (
-    <Link to={`/items/${item.id}`} className="tile rise press" style={stagger(i)}>
-      <ItemThumb item={item} />
+    <Link to={`/items/${item.id}`} viewTransition className="tile rise press" style={stagger(i)} onClick={() => haptic(6)}>
+      <ItemThumb item={item} transitionName={`item-${item.id}`} />
       <div className="tile-name">
         {item.name}
         {item.quantity > 1 && <small> ×{item.quantity}</small>}
@@ -48,6 +62,9 @@ export function ItemGrid({ items, locations }: { items: Item[]; locations: Stora
   )
 }
 
+const MotionLink = motion.create(Link)
+
+/** 房间卡片：手指/鼠标移动时 3D 倾斜，背景大字有景深视差 */
 export function RoomTile({
   room,
   locations,
@@ -60,24 +77,51 @@ export function RoomTile({
   i?: number
 }) {
   const ids = descendantIds(locations, room.id)
-  const count = items.filter((it) => it.locationId && ids.has(it.locationId)).length
+  const count = useCountUp(items.filter((it) => it.locationId && ids.has(it.locationId)).length, 900)
   const crowded = locations.some((l) => ids.has(l.id) && fillOf(l, locations, items).over)
+
+  const px = useMotionValue(0)
+  const py = useMotionValue(0)
+  const spring = { stiffness: 220, damping: 18 }
+  const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-10, 10]), spring)
+  const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [9, -9]), spring)
+  const glyphX = useSpring(useTransform(px, [-0.5, 0.5], [-14, 14]), spring)
+  const glyphY = useSpring(useTransform(py, [-0.5, 0.5], [-10, 10]), spring)
+
+  function track(e: PointerEvent<HTMLElement>) {
+    const r = e.currentTarget.getBoundingClientRect()
+    px.set((e.clientX - r.left) / r.width - 0.5)
+    py.set((e.clientY - r.top) / r.height - 0.5)
+  }
+  function reset() {
+    px.set(0)
+    py.set(0)
+  }
+
   return (
-    <Link
-      to={`/locations/${room.id}`}
-      className="room rise press"
-      style={{ ...stagger(i), background: roomTone(locations, room.id) }}
-    >
-      <span className="room-glyph" aria-hidden="true">
-        {room.name.slice(0, 1)}
-      </span>
-      <span className="room-name">{room.name}</span>
-      <span className="room-count">
-        {count}
-        <small> 件</small>
-        {crowded && <i className="dot-shu" title="有位置超过七五一上限" />}
-      </span>
-    </Link>
+    <div className="room-wrap rise" style={stagger(i)}>
+      <MotionLink
+        to={`/locations/${room.id}`}
+        viewTransition
+        className="room"
+        style={{ ...vt(`loc-${room.id}`), background: roomTone(locations, room.id), rotateX, rotateY }}
+        onPointerMove={track}
+        onPointerLeave={reset}
+        onPointerUp={reset}
+        whileTap={{ scale: 0.96 }}
+        onClick={() => haptic(8)}
+      >
+        <motion.span className="room-glyph" aria-hidden="true" style={{ x: glyphX, y: glyphY }}>
+          {room.name.slice(0, 1)}
+        </motion.span>
+        <span className="room-name">{room.name}</span>
+        <span className="room-count">
+          {count}
+          <small> 件</small>
+          {crowded && <i className="dot-shu" title="有位置超过七五一上限" />}
+        </span>
+      </MotionLink>
+    </div>
   )
 }
 
@@ -100,7 +144,13 @@ export function LocationPath({
       {path.map((l, idx) => (
         <span key={l.id}>
           {idx > 0 && <span className="sep"> · </span>}
-          {linked ? <Link to={`/locations/${l.id}`}>{l.name}</Link> : l.name}
+          {linked ? (
+            <Link to={`/locations/${l.id}`} viewTransition>
+              {l.name}
+            </Link>
+          ) : (
+            l.name
+          )}
         </span>
       ))}
     </span>
@@ -117,8 +167,9 @@ export function FillBar({ fill }: { fill: Fill }) {
   )
 }
 
-/** 圆环占用率：中间显示百分比，超过七五一上限变朱色 */
+/** 圆环占用率：数字滚动，超过七五一上限变朱色 */
 export function FillRing({ fill, size = 64 }: { fill: Fill; size?: number }) {
+  const pctNumber = useCountUp(Math.round((fill.ratio ?? 0) * 100), 1100)
   if (fill.ratio === undefined) return null
   const r = 26
   const c = 2 * Math.PI * r
@@ -130,17 +181,10 @@ export function FillRing({ fill, size = 64 }: { fill: Fill; size?: number }) {
     <div className={`ring ${fill.over ? 'over' : ''}`} style={{ width: size, height: size }}>
       <svg viewBox="0 0 64 64" width={size} height={size}>
         <circle cx="32" cy="32" r={r} className="ring-track" />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          className="ring-value"
-          strokeDasharray={`${c * pct} ${c}`}
-          transform="rotate(-90 32 32)"
-        />
+        <circle cx="32" cy="32" r={r} className="ring-value" strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 32 32)" />
         <circle cx={lx} cy={ly} r="2.4" className="ring-limit" />
       </svg>
-      <span>{Math.round(fill.ratio * 100)}</span>
+      <span>{pctNumber}</span>
     </div>
   )
 }

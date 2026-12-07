@@ -1,17 +1,23 @@
+import { motion, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, IS_MOCK } from '../api'
 import { ItemFields, type ItemDraft } from '../components/ItemFields'
 import { ItemThumb, roomTone } from '../components/ItemBits'
 import { LocationPicker } from '../components/LocationPicker'
-import { ErrorBox, Stamp, TopBar } from '../components/ui'
+import { CountUp, Ink, vt } from '../components/motion'
+import { SaveCeremony } from '../components/SaveCeremony'
+import { ErrorBox, TopBar } from '../components/ui'
 import { compressImage } from '../lib/image'
 import { FREQUENCY_LABEL } from '../lib/labels'
+import { haptic, useCycle } from '../lib/motion'
 import { pathOf } from '../lib/tree'
 import { errorText } from '../lib/util'
 import type { StorageLocation, Suggestion } from '../types'
 
 type Step = 'pick' | 'recognizing' | 'confirm'
+
+const THINKING = ['看看这是什么…', '对一对形状…', '想想放哪儿…']
 
 export default function Capture() {
   const nav = useNavigate()
@@ -24,19 +30,30 @@ export default function Capture() {
   const [locations, setLocations] = useState<StorageLocation[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [chosen, setChosen] = useState<string | null>(null)
+  const [swipeDir, setSwipeDir] = useState(0)
   const customRef = useRef<string | null>(null)
+  const draggedRef = useRef(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [stamped, setStamped] = useState(false)
+  const [savedId, setSavedId] = useState<string>()
+  const [flash, setFlash] = useState(0)
   const [error, setError] = useState<string>()
   const cameraInput = useRef<HTMLInputElement>(null)
   const albumInput = useRef<HTMLInputElement>(null)
+  const thinking = useCycle(THINKING.length, 600, step === 'recognizing')
 
   useEffect(() => {
     api.listLocations().then(setLocations, (e) => setError(errorText(e)))
   }, [])
 
+  // 进入确认步骤就预取 3D 分包，点「收好」时动画能立刻开始
+  useEffect(() => {
+    if (step === 'confirm') import('../components/BoxCeremony3D').catch(() => {})
+  }, [step])
+
   async function recognize(photoData?: string) {
+    setFlash((f) => f + 1)
+    haptic(12)
     setPhoto(photoData)
     setStep('recognizing')
     setError(undefined)
@@ -46,6 +63,7 @@ export default function Capture() {
       setConfidence(rec.confidence)
       setDraft({ name: rec.name, category: rec.category, size: rec.size, frequency: rec.frequency, quantity: 1, note: '', tags: rec.tags })
       setStep('confirm')
+      haptic(8)
     } catch (e) {
       setError(`识别失败：${errorText(e)}`)
       setStep('pick')
@@ -90,6 +108,19 @@ export default function Capture() {
     customRef.current = null
   }
 
+  /** 左右滑动推荐卡片，切换到下一个 / 上一个推荐 */
+  function onSwipe(_: unknown, info: PanInfo) {
+    if (suggestions.length < 2) return
+    const dir = info.offset.x < -70 || info.velocity.x < -500 ? 1 : info.offset.x > 70 || info.velocity.x > 500 ? -1 : 0
+    if (!dir) return
+    const idx = Math.max(0, suggestions.findIndex((s) => s.locationId === chosen))
+    const next = suggestions[(idx + dir + suggestions.length) % suggestions.length]
+    customRef.current = null
+    setSwipeDir(dir)
+    setChosen(next.locationId)
+    haptic(8)
+  }
+
   async function save() {
     if (!draft || !draft.name.trim()) return
     setSaving(true)
@@ -103,21 +134,21 @@ export default function Capture() {
         photo,
         emoji,
       })
-      setStamped(true)
-      setTimeout(() => nav(`/items/${item.id}`, { replace: true }), 1100)
+      setSavedId(item.id)
     } catch (e) {
       setError(`保存失败：${errorText(e)}`)
       setSaving(false)
     }
   }
 
-  const chosenSuggestion = suggestions.find((s) => s.locationId === chosen)
-  const reason = chosenSuggestion?.reasons[0] ?? (chosen ? '你自己挑的位置' : '还没有合适的位置')
-  const alternatives = suggestions.filter((s) => s.locationId !== chosen)
+  const chosenIdx = suggestions.findIndex((s) => s.locationId === chosen)
+  const reason = suggestions[chosenIdx]?.reasons[0] ?? (chosen ? '你自己挑的位置' : '还没有合适的位置')
   const path = pathOf(locations, chosen)
 
   return (
     <div className="page capture">
+      {flash > 0 && <div key={flash} className="flash" />}
+
       <TopBar
         back
         right={
@@ -126,7 +157,7 @@ export default function Capture() {
               重拍
             </button>
           ) : (
-            <Link to="/guide" className="text-btn">
+            <Link to="/guide" viewTransition className="text-btn">
               心法
             </Link>
           )
@@ -137,7 +168,9 @@ export default function Capture() {
 
       {step !== 'confirm' && (
         <>
-          <h1 className="display small rise">{step === 'pick' ? '拍下它。' : '看看这是什么…'}</h1>
+          <h1 className="display small" key={step === 'pick' ? 'pick' : thinking}>
+            <Ink text={step === 'pick' ? '拍下它。' : THINKING[thinking]} />
+          </h1>
           <div className={`viewfinder ${step === 'recognizing' ? 'scanning' : ''}`}>
             <i className="corner tl" />
             <i className="corner tr" />
@@ -147,6 +180,11 @@ export default function Capture() {
               <>
                 {photo ? <img src={photo} alt="待识别" /> : <span className="vf-emoji">📦</span>}
                 <div className="scan-line" />
+                <div className="scan-dots">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <i key={i} style={{ ['--i' as string]: i }} />
+                  ))}
+                </div>
               </>
             ) : (
               <span className="vf-hint">把东西放在框里</span>
@@ -154,11 +192,11 @@ export default function Capture() {
           </div>
 
           {step === 'pick' && (
-            <div className="shutter-row">
+            <div className="shutter-row rise" style={{ ['--i' as string]: 3 }}>
               <button className="text-btn" onClick={() => albumInput.current?.click()}>
                 相册
               </button>
-              <button className="shutter-big press" onClick={() => cameraInput.current?.click()} aria-label="拍照">
+              <button className="shutter-big press" style={vt('shutter')} onClick={() => cameraInput.current?.click()} aria-label="拍照">
                 <i />
               </button>
               {IS_MOCK ? (
@@ -177,13 +215,21 @@ export default function Capture() {
 
       {step === 'confirm' && draft && (
         <>
-          <div className="found rise">
-            <ItemThumb item={{ photo, emoji, name: draft.name }} size={88} />
+          <div className="found">
+            <motion.div
+              initial={{ scale: 0.6, rotate: -8, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+            >
+              <ItemThumb item={{ photo, emoji, name: draft.name }} size={88} />
+            </motion.div>
             <div>
               <span className="eyebrow">
-                AI{IS_MOCK && '（模拟）'} · {Math.round(confidence * 100)}%
+                AI{IS_MOCK && '（模拟）'} · <CountUp value={Math.round(confidence * 100)} />%
               </span>
-              <h1 className="display small">{draft.name || '未命名'}</h1>
+              <h1 className="display small">
+                <Ink text={draft.name || '未命名'} delay={150} />
+              </h1>
               <button className="meta-line" onClick={() => setEditing((v) => !v)}>
                 {draft.category} · {FREQUENCY_LABEL[draft.frequency]}用 · <u>{editing ? '收起' : '改一下'}</u>
               </button>
@@ -196,16 +242,31 @@ export default function Capture() {
             </div>
           )}
 
-          <section className="rise" style={{ ['--i' as string]: 1 }}>
+          <section className="rise" style={{ ['--i' as string]: 3 }}>
             <h2 className="label">
               <span>放进</span>
+              {suggestions.length > 1 && <small>← 滑动换一个 →</small>}
             </h2>
             {chosen ? (
-              <button
+              <motion.button
                 key={chosen}
-                className="drawer drop press"
+                className="drawer"
                 style={{ background: roomTone(locations, chosen) }}
-                onClick={() => setPickerOpen(true)}
+                initial={swipeDir ? { x: swipeDir * 120, opacity: 0, rotate: swipeDir * 4 } : { y: -26, opacity: 0, scale: 0.96 }}
+                animate={{ x: 0, y: 0, opacity: 1, rotate: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                drag={suggestions.length > 1 ? 'x' : false}
+                dragSnapToOrigin
+                dragElastic={0.5}
+                whileDrag={{ scale: 0.98, rotate: 0 }}
+                whileTap={{ scale: 0.98 }}
+                onPointerDown={() => (draggedRef.current = false)}
+                onDragStart={() => (draggedRef.current = true)}
+                onDragEnd={onSwipe}
+                onTap={() => {
+                  // 刚滑动过就不算点击，避免滑完顺手弹出位置选择
+                  if (!draggedRef.current) setPickerOpen(true)
+                }}
               >
                 <span className="eyebrow">
                   {path
@@ -221,24 +282,25 @@ export default function Capture() {
                 </span>
                 <span className="drawer-reason">{reason}</span>
                 <span className="drawer-handle" />
-              </button>
+              </motion.button>
             ) : (
               <button className="drawer empty-drawer press" onClick={() => setPickerOpen(true)}>
                 <span className="drawer-name">选一个位置</span>
               </button>
             )}
 
-            <div className="alts">
-              {alternatives.map((s) => (
-                <button key={s.locationId} className="pill press" onClick={() => setChosen(s.locationId)}>
-                  {pathOf(locations, s.locationId)
-                    .slice(-2)
-                    .map((l) => l.name)
-                    .join(' · ')}
-                </button>
-              ))}
+            <div className="drawer-foot">
+              <div className="dots">
+                {suggestions.map((s) => (
+                  <motion.i
+                    key={s.locationId}
+                    animate={{ width: s.locationId === chosen ? 18 : 6, opacity: s.locationId === chosen ? 1 : 0.35 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                  />
+                ))}
+              </div>
               <button className="pill ghost press" onClick={() => setPickerOpen(true)}>
-                其他…
+                其他位置…
               </button>
             </div>
           </section>
@@ -256,6 +318,7 @@ export default function Capture() {
             onClose={() => setPickerOpen(false)}
             onPick={(id) => {
               customRef.current = id
+              setSwipeDir(0)
               setChosen(id)
               setPickerOpen(false)
             }}
@@ -263,7 +326,14 @@ export default function Capture() {
         </>
       )}
 
-      {stamped && <Stamp caption={`${draft?.name ?? ''} 收好了`} />}
+      {savedId && (
+        <SaveCeremony
+          photo={photo}
+          emoji={emoji}
+          caption={`${draft?.name ?? ''} 收好了`}
+          onDone={() => nav(`/items/${savedId}`, { replace: true, viewTransition: true })}
+        />
+      )}
     </div>
   )
 }

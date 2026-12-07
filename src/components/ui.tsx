@@ -1,5 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { AnimatePresence, motion, useDragControls } from 'motion/react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { haptic } from '../lib/motion'
 import { Icon } from './Icon'
 
 /** 顶部浮动条：只放返回和右侧操作，标题交给页面自己排版 */
@@ -19,6 +21,7 @@ export function TopBar({ back, right }: { back?: boolean; right?: ReactNode }) {
   )
 }
 
+/** 分段选择：选中块用 layoutId 在选项间滑动 */
 export function Segmented<T extends string>({
   options,
   value,
@@ -28,6 +31,7 @@ export function Segmented<T extends string>({
   value: T | undefined
   onChange: (v: T) => void
 }) {
+  const groupId = options.map((o) => o.value).join('-')
   return (
     <div className="segmented" role="radiogroup">
       {options.map((o) => (
@@ -37,16 +41,25 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           className={o.value === value ? 'active' : ''}
-          onClick={() => onChange(o.value)}
+          onClick={() => {
+            haptic(5)
+            onChange(o.value)
+          }}
         >
-          {o.label}
+          {o.value === value && (
+            <motion.i className="seg-thumb" layoutId={`seg-${groupId}`} transition={{ type: 'spring', stiffness: 500, damping: 34 }} />
+          )}
+          <span>{o.label}</span>
         </button>
       ))}
     </div>
   )
 }
 
+/** 底部抽屉：可以按住顶部往下拖来关闭 */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const drag = useDragControls()
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -54,20 +67,42 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  if (!open) return null
   return (
-    <div className="sheet-mask" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grip" />
-        <div className="sheet-head">
-          <h2>{title}</h2>
-          <button className="round-btn press" onClick={onClose} aria-label="关闭">
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <div className="sheet-body">{children}</div>
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div className="sheet-mask" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            className="sheet"
+            role="dialog"
+            aria-label={title}
+            onClick={(e) => e.stopPropagation()}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            drag="y"
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.05, bottom: 0.7 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 110 || info.velocity.y > 600) onClose()
+            }}
+          >
+            <div className="sheet-handle" onPointerDown={(e) => drag.start(e)}>
+              <div className="sheet-grip" />
+              <div className="sheet-head">
+                <h2>{title}</h2>
+                <button className="round-btn press" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label="关闭">
+                  <Icon name="close" size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="sheet-body">{children}</div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -98,12 +133,34 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   )
 }
 
-/** 保存成功时落下的朱印 */
+const SPLATTER = Array.from({ length: 9 }, (_, i) => ({
+  angle: (i / 9) * 360 + (i % 2 ? 14 : -8),
+  dist: 74 + ((i * 37) % 30),
+  size: 4 + ((i * 13) % 6),
+}))
+
+/** 平面朱印（WebGL 不可用 / 减少动态效果时的兜底，也用于「换好了」） */
 export function Stamp({ caption }: { caption: string }) {
   return (
     <div className="stamp-mask">
-      <div className="stamp">
-        <span>收</span>
+      <div className="stamp-wrap">
+        <div className="stamp">
+          <span>收</span>
+        </div>
+        {SPLATTER.map((s, i) => (
+          <i
+            key={i}
+            className="splat"
+            style={
+              {
+                '--a': `${s.angle}deg`,
+                '--r': `${s.dist}px`,
+                width: s.size,
+                height: s.size,
+              } as CSSProperties
+            }
+          />
+        ))}
       </div>
       <p className="stamp-caption">{caption}</p>
     </div>

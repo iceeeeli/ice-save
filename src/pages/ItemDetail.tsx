@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
@@ -98,9 +99,19 @@ export default function ItemDetail() {
             )
           }
         />
-        <div className="hero-thumb rise">
-          <ItemThumb item={item} size={168} />
-        </div>
+        {/* 可以拽一下，松手会弹回去；平时轻轻浮动 */}
+        <motion.div
+          className="hero-thumb"
+          drag
+          dragSnapToOrigin
+          dragElastic={0.35}
+          whileDrag={{ scale: 1.06, rotate: -4 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+        >
+          <div className="float">
+            <ItemThumb item={item} size={168} transitionName={`item-${item.id}`} />
+          </div>
+        </motion.div>
       </div>
 
       {actionError && <ErrorBox message={actionError} />}
@@ -139,10 +150,13 @@ export default function ItemDetail() {
               <span>在</span>
             </h2>
             {path.length ? (
-              <ol className="address">
+              // 换位置后 key 变化，地址会重新一级一级「写」出来
+              <ol className="address" key={item.locationId}>
                 {path.map((l, i) => (
-                  <li key={l.id} className={i === path.length - 1 ? 'last' : ''}>
-                    <Link to={`/locations/${l.id}`}>{l.name}</Link>
+                  <li key={l.id} className={i === path.length - 1 ? 'last' : ''} style={{ ['--i' as string]: i }}>
+                    <Link to={`/locations/${l.id}`} viewTransition>
+                      {l.name}
+                    </Link>
                   </li>
                 ))}
               </ol>

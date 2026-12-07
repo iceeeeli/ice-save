@@ -12,6 +12,13 @@
     <link rel="apple-touch-icon" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>收纳簿 · ice-save</title>
+    <script>
+      try {
+        var t = localStorage.getItem('ice-save:theme') || 'washi'
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'sumi' : 'washi'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
