@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon'
 import { ItemFields, type ItemDraft } from '../components/ItemFields'
 import { ItemThumb, LocationPath, roomTone } from '../components/ItemBits'
 import { LocationPicker } from '../components/LocationPicker'
-import { ErrorBox, Loading, Stamp, TopBar } from '../components/ui'
+import { ErrorBox, HoldButton, Loading, Stamp, TopBar } from '../components/ui'
 import { FREQUENCY_LABEL, SIZE_LABEL } from '../lib/labels'
 import { pathOf } from '../lib/tree'
 import { useAsync } from '../lib/useAsync'
@@ -60,7 +60,6 @@ export default function ItemDetail() {
   }
 
   async function remove() {
-    if (!confirm(`不要「${item.name}」了？记录会一起删掉。`)) return
     if (await act(() => api.deleteItem(id))) nav('/', { replace: true })
   }
 
@@ -120,9 +119,7 @@ export default function ItemDetail() {
         <section className="fold">
           <ItemFields value={editing} onChange={setEditing} />
           <div className="form-actions">
-            <button className="text-btn danger" onClick={remove} disabled={busy}>
-              删除
-            </button>
+            <HoldButton label="按住删除" onConfirm={remove} disabled={busy} />
             <button className="text-btn" onClick={() => setEditing(undefined)} disabled={busy}>
               取消
             </button>

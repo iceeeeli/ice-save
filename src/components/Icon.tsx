@@ -1,76 +1,47 @@
-import type { ReactElement } from 'react'
+// 界面图标：Phosphor Light（只引入 Light 一种粗细的原始 SVG，体积很小），和物品图标同一套
+import arrowLeft from '@phosphor-icons/core/assets/light/arrow-left-light.svg?raw'
+import arrowsLeftRight from '@phosphor-icons/core/assets/light/arrows-left-right-light.svg?raw'
+import bookOpen from '@phosphor-icons/core/assets/light/book-open-light.svg?raw'
+import camera from '@phosphor-icons/core/assets/light/camera-light.svg?raw'
+import caretRight from '@phosphor-icons/core/assets/light/caret-right-light.svg?raw'
+import check from '@phosphor-icons/core/assets/light/check-light.svg?raw'
+import cube from '@phosphor-icons/core/assets/light/cube-light.svg?raw'
+import dotsThree from '@phosphor-icons/core/assets/light/dots-three-light.svg?raw'
+import house from '@phosphor-icons/core/assets/light/house-light.svg?raw'
+import image from '@phosphor-icons/core/assets/light/image-light.svg?raw'
+import magnifyingGlass from '@phosphor-icons/core/assets/light/magnifying-glass-light.svg?raw'
+import palette from '@phosphor-icons/core/assets/light/palette-light.svg?raw'
+import pencilSimpleLine from '@phosphor-icons/core/assets/light/pencil-simple-line-light.svg?raw'
+import plus from '@phosphor-icons/core/assets/light/plus-light.svg?raw'
+import slidersHorizontal from '@phosphor-icons/core/assets/light/sliders-horizontal-light.svg?raw'
+import sparkle from '@phosphor-icons/core/assets/light/sparkle-light.svg?raw'
+import trash from '@phosphor-icons/core/assets/light/trash-light.svg?raw'
+import x from '@phosphor-icons/core/assets/light/x-light.svg?raw'
+import { Svg } from './Svg'
 
-const PATHS = {
-  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-  box: (
-    <>
-      <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" />
-      <path d="M3 7.5 12 12l9-4.5M12 12v9" />
-    </>
-  ),
-  plus: <path d="M12 5v14M5 12h14" />,
-  settings: (
-    <>
-      <path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1" />
-      <circle cx="16" cy="6" r="2" />
-      <circle cx="9" cy="12" r="2" />
-      <circle cx="17" cy="18" r="2" />
-    </>
-  ),
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </>
-  ),
-  chevron: <path d="m9 6 6 6-6 6" />,
-  back: <path d="m15 6-6 6 6 6" />,
-  camera: (
-    <>
-      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
-      <circle cx="12" cy="13.5" r="3.5" />
-    </>
-  ),
-  image: (
-    <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <circle cx="9" cy="10" r="2" />
-      <path d="m21 16-5-5-9 9" />
-    </>
-  ),
-  sparkle: <path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z" />,
-  move: <path d="M5 12h14M15 8l4 4-4 4M9 4 5 8l4 4" />,
-  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
-  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
-  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-  close: <path d="M6 6l12 12M18 6 6 18" />,
-  palette: (
-    <>
-      <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z" />
-      <circle cx="7.5" cy="11" r="1.1" />
-      <circle cx="10.5" cy="7" r="1.1" />
-      <circle cx="15" cy="7.5" r="1.1" />
-    </>
-  ),
-  book: <path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2zM12 6.5v14" />,
-} satisfies Record<string, ReactElement>
+const ICONS = {
+  home: house,
+  box: cube,
+  plus,
+  settings: slidersHorizontal,
+  search: magnifyingGlass,
+  chevron: caretRight,
+  back: arrowLeft,
+  camera,
+  image,
+  sparkle,
+  move: arrowsLeftRight,
+  edit: pencilSimpleLine,
+  trash,
+  check,
+  close: x,
+  more: dotsThree,
+  palette,
+  book: bookOpen,
+}
 
-export type IconName = keyof typeof PATHS
+export type IconName = keyof typeof ICONS
 
-export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {PATHS[name]}
-    </svg>
-  )
+export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  return <Svg svg={ICONS[name]} size={size} className={`icon ${className ?? ''}`} />
 }

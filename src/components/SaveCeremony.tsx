@@ -13,19 +13,38 @@ function supportsWebGL() {
   }
 }
 
-/** 保存成功的仪式：支持 WebGL 用 3D 纸盒，否则（或减少动态效果时）用平面朱印 */
+/** 最近几次保存的时间：连续录入时把仪式换成短版，不拖节奏 */
+const recentSaves: number[] = []
+const STREAK_WINDOW = 3 * 60 * 1000
+const STREAK_COUNT = 3
+
+function isStreak(now = Date.now()) {
+  while (recentSaves.length && now - recentSaves[0] > STREAK_WINDOW) recentSaves.shift()
+  recentSaves.push(now)
+  return recentSaves.length >= STREAK_COUNT
+}
+
+/**
+ * 保存成功的仪式：
+ * - 默认：3D 纸盒（约 2.2s）
+ * - 不支持 WebGL / 减少动态效果 / 连续录入：平面朱印（短）
+ * - 任何时候轻点画面都可以跳过
+ */
 export function SaveCeremony({
   photo,
-  emoji,
+  iconSvg,
   caption,
   onDone,
 }: {
   photo?: string
-  emoji?: string
+  iconSvg?: string
   caption: string
   onDone: () => void
 }) {
-  const use3D = useMemo(() => supportsWebGL() && !prefersReducedMotion(), [])
+  const mode = useMemo<'3d' | 'stamp' | 'quick'>(() => {
+    if (isStreak()) return 'quick'
+    return supportsWebGL() && !prefersReducedMotion() ? '3d' : 'stamp'
+  }, [])
   const called = useRef(false)
   const finish = useRef(() => {})
   finish.current = () => {
@@ -35,16 +54,23 @@ export function SaveCeremony({
   }
 
   useEffect(() => {
-    if (!use3D) haptic(15)
-    // 平面印章 1.1s；3D 版本正常 2.2s 内自己结束，4s 兜底防止加载失败卡住
-    const t = setTimeout(() => finish.current(), use3D ? 4000 : 1100)
+    if (mode !== '3d') haptic(15)
+    // 3D 正常 2.2s 内自己结束，4s 兜底防止加载失败卡住
+    const ms = mode === '3d' ? 4000 : mode === 'stamp' ? 1100 : 650
+    const t = setTimeout(() => finish.current(), ms)
     return () => clearTimeout(t)
-  }, [use3D])
+  }, [mode])
 
-  if (!use3D) return <Stamp caption={caption} />
   return (
-    <Suspense fallback={<div className="ceremony" />}>
-      <BoxCeremony3D photo={photo} emoji={emoji} caption={caption} onDone={() => finish.current()} />
-    </Suspense>
+    <div className="ceremony-skip" onClick={() => finish.current()}>
+      {mode === '3d' ? (
+        <Suspense fallback={<div className="ceremony" />}>
+          <BoxCeremony3D photo={photo} iconSvg={iconSvg} caption={caption} onDone={() => finish.current()} />
+        </Suspense>
+      ) : (
+        <Stamp caption={caption} />
+      )}
+      {mode === '3d' && <p className="skip-hint">轻点跳过</p>}
+    </div>
   )
 }

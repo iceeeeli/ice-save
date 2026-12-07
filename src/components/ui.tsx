@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useDragControls } from 'motion/react'
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { haptic } from '../lib/motion'
 import { Icon } from './Icon'
@@ -164,5 +164,78 @@ export function Stamp({ caption }: { caption: string }) {
       </div>
       <p className="stamp-caption">{caption}</p>
     </div>
+  )
+}
+
+/**
+ * 长按确认：按住时颜色像墨一样从左往右填满，填满才执行；中途松手就取消。
+ * 代替浏览器自带的 confirm() 弹窗，既防误触也和整体风格一致。
+ */
+export function HoldButton({
+  label,
+  holdingLabel = '继续按住…',
+  onConfirm,
+  duration = 900,
+  disabled,
+}: {
+  label: string
+  holdingLabel?: string
+  onConfirm: () => void
+  duration?: number
+  disabled?: boolean
+}) {
+  const [holding, setHolding] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  const confirmRef = useRef(onConfirm)
+  confirmRef.current = onConfirm
+
+  const cancel = () => {
+    if (timer.current !== undefined) {
+      clearTimeout(timer.current)
+      timer.current = undefined
+    }
+    setHolding(false)
+  }
+
+  const start = () => {
+    if (disabled || timer.current !== undefined) return
+    setHolding(true)
+    haptic(6)
+    timer.current = window.setTimeout(() => {
+      timer.current = undefined
+      setHolding(false)
+      haptic(24)
+      confirmRef.current()
+    }, duration)
+  }
+
+  useEffect(() => cancel, [])
+
+  return (
+    <button
+      type="button"
+      className={`hold-btn ${holding ? 'holding' : ''}`}
+      style={{ '--hold': `${duration}ms` } as CSSProperties}
+      disabled={disabled}
+      aria-label={`${label}（按住确认）`}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        start()
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+          e.preventDefault()
+          start()
+        }
+      }}
+      onKeyUp={cancel}
+    >
+      <i className="hold-fill" />
+      <span>{holding ? holdingLabel : label}</span>
+    </button>
   )
 }

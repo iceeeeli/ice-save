@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Ink, Reveal } from '../components/motion'
 import { TopBar } from '../components/ui'
+import { useFirstEntrance } from '../lib/motion'
 
 interface Principle {
   title: string
@@ -57,9 +58,10 @@ const ORDER = ['衣服', '书', '文件', '杂物', '纪念品']
 
 export default function Guide() {
   const [open, setOpen] = useState<number | null>(0)
+  const first = useFirstEntrance('guide')
 
   return (
-    <div className="page guide">
+    <div className={`page guide ${first ? '' : 'calm'}`}>
       <TopBar back />
       <div className="guide-head">
         <div>

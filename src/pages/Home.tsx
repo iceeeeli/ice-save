@@ -1,17 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, IS_MOCK } from '../api'
+import { api } from '../api'
 import { Icon } from '../components/Icon'
-import { ItemGrid, ItemTile, LocationPath, RoomTile } from '../components/ItemBits'
-import { Ink, Reveal } from '../components/motion'
+import { ItemGrid, ItemTile, roomTone, stagger } from '../components/ItemBits'
+import { Ink, vt } from '../components/motion'
 import { ThemePicker } from '../components/ThemePicker'
 import { Empty, ErrorBox, Loading, Sheet } from '../components/ui'
-import { greeting, solarTerm, useCycle } from '../lib/motion'
-import { childrenOf, fillOf } from '../lib/tree'
+import { EntranceContext, greeting, haptic, solarTerm, useCycle, useFirstEntrance } from '../lib/motion'
+import { childrenOf, descendantIds, fillOf } from '../lib/tree'
 import { useAsync } from '../lib/useAsync'
+import type { Item, StorageLocation } from '../types'
 
-const WEEK = ['日', '一', '二', '三', '四', '五', '六']
 const HINTS = ['剪刀', '充电线', '护照', '备用钥匙', '玄关', '体温计', '冬季围巾']
 
 export default function Home() {
@@ -19,9 +19,9 @@ export default function Home() {
   const keyword = params.get('q') ?? ''
   const [input, setInput] = useState(keyword)
   const [focused, setFocused] = useState(false)
-  const [showCrowded, setShowCrowded] = useState(false)
-  const [themeOpen, setThemeOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const hint = useCycle(HINTS.length, 2200, !input)
+  const first = useFirstEntrance('home')
 
   useEffect(() => {
     const t = setTimeout(() => setParams(input.trim() ? { q: input.trim() } : {}, { replace: true }), 250)
@@ -34,152 +34,161 @@ export default function Home() {
   const [locations, items] = base.data ?? [[], []]
   const rooms = childrenOf(locations, null)
   const recent = items.slice(0, 10)
-  const crowded = locations.filter((l) => l.type !== 'room' && fillOf(l, locations, items).over)
 
   const now = new Date()
-  const dateLine = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} · 周${WEEK[now.getDay()]} · ${solarTerm(now)}`
+  const dateLine = `${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`
 
   return (
-    <div className="page">
-      <div className="home-top">
-        <span className="eyebrow">
-          {dateLine}
-          {IS_MOCK && <em> · 示例</em>}
-        </span>
-        <span className="topbar-right">
-          <button className="round-btn press" aria-label="切换主题" onClick={() => setThemeOpen(true)}>
-            <Icon name="palette" size={20} />
+    <EntranceContext.Provider value={first}>
+      <div className={`page home ${first ? '' : 'calm'}`}>
+        <header className="masthead">
+          <span className="masthead-date">
+            {dateLine}
+            <b>{solarTerm(now)}</b>
+          </span>
+          <button className="round-btn press" aria-label="主题与设置" onClick={() => setMenuOpen(true)}>
+            <Icon name="more" size={20} />
           </button>
-          <Link to="/guide" viewTransition className="round-btn press" aria-label="收纳心法">
-            <Icon name="book" size={20} />
-          </Link>
-          <Link to="/settings" viewTransition className="round-btn press" aria-label="设置">
-            <Icon name="settings" size={20} />
-          </Link>
-        </span>
-      </div>
+        </header>
 
-      <h1 className="display">
-        <Ink text={`${greeting(now)}，\n找什么？`} />
-      </h1>
+        <h1 className="display hero-title">
+          <Ink text={`${greeting(now)}，\n找什么？`} />
+        </h1>
 
-      <label className={`search rise ${focused ? 'focused' : ''}`} style={{ ['--i' as string]: 4 }}>
-        <Icon name="search" size={20} />
-        <span className="search-field">
-          <input
-            type="search"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            aria-label="搜索物品"
-          />
-          {/* 轮换的示例提示：每个词从下往上换 */}
-          {!input && (
-            <span className="search-hint" aria-hidden="true">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={hint}
-                  initial={{ y: 18, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={{ y: -18, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-                >
-                  {HINTS[hint]}…
-                </motion.span>
-              </AnimatePresence>
-            </span>
-          )}
-        </span>
-        <i className="search-ink" />
-      </label>
-
-      {keyword ? (
-        <section>
-          <h2 className="label">
-            <span>找到 {search.data?.length ?? 0} 件</span>
-          </h2>
-          {search.loading ? (
-            <Loading />
-          ) : search.error ? (
-            <ErrorBox message={search.error} onRetry={search.reload} />
-          ) : search.data?.length ? (
-            <ItemGrid items={search.data} locations={locations} />
-          ) : (
-            <Empty>
-              <span className="shrug">🫥</span>
-              没有「{keyword}」
-              <br />
-              <Link to="/capture" viewTransition className="text-btn">
-                拍下来收好它 →
-              </Link>
-            </Empty>
-          )}
-        </section>
-      ) : base.loading && !base.data ? (
-        <Loading />
-      ) : base.error ? (
-        <ErrorBox message={base.error} onRetry={base.reload} />
-      ) : (
-        <>
-          {crowded.length > 0 && (
-            <div className="rise" style={{ ['--i' as string]: 5 }}>
-              <button className="pill warn press" onClick={() => setShowCrowded((v) => !v)}>
-                <i className="dot-shu" /> {crowded.length} 处有点满了
-              </button>
-              <AnimatePresence>
-                {showCrowded && (
-                  <motion.div
-                    className="crowded"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        <label className={`search rise ${focused ? 'focused' : ''}`} style={stagger(4)}>
+          <Icon name="search" size={20} />
+          <span className="search-field">
+            <input
+              type="search"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              aria-label="搜索物品"
+            />
+            {!input && (
+              <span className="search-hint" aria-hidden="true">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={hint}
+                    initial={{ y: 18, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -18, opacity: 0 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 26 }}
                   >
-                    {crowded.map((l) => (
-                      <Link key={l.id} to={`/locations/${l.id}`} viewTransition>
-                        <LocationPath locations={locations} id={l.id} last={2} />
-                        <Icon name="chevron" size={14} />
-                      </Link>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
+                    {HINTS[hint]}…
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            )}
+          </span>
+          <i className="search-ink" />
+        </label>
 
+        {keyword ? (
           <section>
-            <h2 className="label rise" style={{ ['--i' as string]: 5 }}>
-              <span>最近收好的</span>
-              <small>Recent</small>
-            </h2>
-            {recent.length ? (
-              <div className="shelf">
-                {recent.map((item, i) => (
-                  <ItemTile key={item.id} item={item} locations={locations} i={i + 6} />
-                ))}
-              </div>
+            <SectionHead title="找到" count={search.data?.length ?? 0} unit="件" />
+            {search.loading ? (
+              <Loading />
+            ) : search.error ? (
+              <ErrorBox message={search.error} onRetry={search.reload} />
+            ) : search.data?.length ? (
+              <ItemGrid items={search.data} locations={locations} />
             ) : (
-              <Empty>还空着。点下面的快门，收好第一件东西。</Empty>
+              <Empty>
+                <Icon name="search" size={40} className="shrug" />
+                没有「{keyword}」
+                <br />
+                <Link to="/capture" viewTransition className="text-btn">
+                  拍下来收好它 →
+                </Link>
+              </Empty>
             )}
           </section>
+        ) : base.loading && !base.data ? (
+          <Loading />
+        ) : base.error ? (
+          <ErrorBox message={base.error} onRetry={base.reload} />
+        ) : (
+          <>
+            <section className="rise" style={stagger(5)}>
+              <SectionHead title="最近" count={items.length} unit="件" />
+              {recent.length ? (
+                <div className="shelf">
+                  {recent.map((item, i) => (
+                    <ItemTile key={item.id} item={item} locations={locations} i={i + 6} />
+                  ))}
+                </div>
+              ) : (
+                <Empty>还空着。点下面的快门，收好第一件东西。</Empty>
+              )}
+            </section>
 
-          <Reveal>
-            <h2 className="label">
-              <span>房间</span>
-              <small>Rooms</small>
-            </h2>
-            <div className="rooms">
-              {rooms.map((r, i) => (
-                <RoomTile key={r.id} room={r} locations={locations} items={items} i={i} />
-              ))}
-            </div>
-          </Reveal>
-        </>
-      )}
-      <Sheet open={themeOpen} title="换个心情" onClose={() => setThemeOpen(false)}>
-        <ThemePicker />
-      </Sheet>
-    </div>
+            <section className="rise" style={stagger(7)}>
+              <SectionHead title="目次" count={rooms.length} unit="间" />
+              <RoomIndex rooms={rooms} locations={locations} items={items} />
+            </section>
+          </>
+        )}
+
+        <Sheet open={menuOpen} title="主题" onClose={() => setMenuOpen(false)}>
+          <ThemePicker />
+          <nav className="menu-links">
+            <Link to="/guide" viewTransition onClick={() => setMenuOpen(false)}>
+              收纳心法
+              <Icon name="chevron" size={16} />
+            </Link>
+            <Link to="/settings" viewTransition onClick={() => setMenuOpen(false)}>
+              设置
+              <Icon name="chevron" size={16} />
+            </Link>
+          </nav>
+        </Sheet>
+      </div>
+    </EntranceContext.Provider>
+  )
+}
+
+/** 栏目头：中文小标题 + 右侧数量，下方一道墨线 */
+function SectionHead({ title, count, unit }: { title: string; count: number; unit: string }) {
+  return (
+    <h2 className="section-head">
+      <span>{title}</span>
+      <span className="section-count">
+        {count}
+        <small>{unit}</small>
+      </span>
+    </h2>
+  )
+}
+
+/** 房间「目次」：编号 · 房间名 · 点线 · 件数；按下时房间色从左侧铺入 */
+function RoomIndex({ rooms, locations, items }: { rooms: StorageLocation[]; locations: StorageLocation[]; items: Item[] }) {
+  return (
+    <ol className="room-index">
+      {rooms.map((room, i) => {
+        const ids = descendantIds(locations, room.id)
+        const count = items.filter((it) => it.locationId && ids.has(it.locationId)).length
+        const crowded = locations.some((l) => ids.has(l.id) && fillOf(l, locations, items).over)
+        return (
+          <li key={room.id} className="rise" style={stagger(i + 8)}>
+            <Link
+              to={`/locations/${room.id}`}
+              viewTransition
+              style={{ ...vt(`loc-${room.id}`), ['--tone' as string]: roomTone(locations, room.id) }}
+              onClick={() => haptic(8)}
+            >
+              <span className="ri-no">{String(i + 1).padStart(2, '0')}</span>
+              <span className="ri-name">
+                {room.name}
+                {crowded && <i className="dot-shu" title="有位置超过七五一上限" />}
+              </span>
+              <i className="ri-leader" />
+              <span className="ri-count">{count}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

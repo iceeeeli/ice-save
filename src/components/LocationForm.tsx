@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { options, SIZE_LABEL, TYPE_LABEL, VISIBILITY_LABEL, ZONE_LABEL } from '../lib/labels'
 import type { ItemSize, LocationType, StorageLocation, Visibility, Zone } from '../types'
 import { Icon } from './Icon'
-import { Segmented } from './ui'
+import { HoldButton, Segmented } from './ui'
 
 export type LocationDraft = Pick<StorageLocation, 'name' | 'type' | 'spec' | 'visibility' | 'zone' | 'capacity' | 'maxSize' | 'note'>
 
@@ -94,9 +94,7 @@ export function LocationForm({
 
       <div className="form-actions">
         {onDelete && (
-          <button type="button" className="text-btn danger" disabled={busy} onClick={() => run(onDelete)}>
-            删除
-          </button>
+          <HoldButton label="按住删除" disabled={busy} onConfirm={() => run(onDelete)} />
         )}
         <button type="submit" className="btn-ink press" disabled={busy || !v.name.trim()}>
           {submitText}

@@ -38,8 +38,8 @@ export interface Item {
   locationId: string | null
   /** 压缩后的图片 dataURL；接入后端后改为图片 URL */
   photo?: string
-  /** 无照片时的占位符号（示例数据用） */
-  emoji?: string
+  /** 无照片时显示的图标 key（见 lib/itemIcons），没有则按名称/分类自动选 */
+  icon?: string
   tags: string[]
   note?: string
   createdAt: number
@@ -67,7 +67,7 @@ export interface Recognition {
   frequency: Frequency
   tags: string[]
   confidence: number
-  emoji?: string
+  icon?: string
 }
 
 /** 位置推荐 */

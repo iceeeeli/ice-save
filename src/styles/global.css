@@ -953,8 +953,10 @@ section {
   color: var(--ink-3);
 }
 
-.vf-emoji {
-  font-size: 96px;
+.vf-icon {
+  width: 96px;
+  height: 96px;
+  color: var(--ink-3);
 }
 
 .scan-line {
@@ -1857,11 +1859,13 @@ section {
 }
 
 /* 物品：点一下会晃一晃 */
-.thumb-emoji {
-  display: inline-block;
+.thumb-icon {
+  width: 46%;
+  height: 46%;
+  color: var(--ink-2);
 }
 
-.tile:active .thumb-emoji {
+.tile:active .thumb-icon {
   animation: wiggle 0.45s var(--ease);
 }
 
@@ -2012,7 +2016,10 @@ section {
 
 .shrug {
   display: block;
-  font-size: 36px;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 6px;
+  color: var(--ink-3);
   animation: float 3s ease-in-out infinite;
 }
 
@@ -2216,4 +2223,272 @@ html.theme-fade * {
   letter-spacing: 0.15em;
   color: var(--ink-3);
   text-transform: uppercase;
+}
+
+/* ============================================================
+   动效修正：入场只播一次 / 侧滑返回 / 长按确认 / 仪式可跳过
+   ============================================================ */
+
+/* 再次回到同一页：不重播逐字、升起、数字滚动，只做很快的淡入 */
+.calm {
+  animation: fade 0.22s ease-out both;
+}
+
+.calm .rise,
+.calm .ink-char,
+.calm .room-glyph,
+.calm .fillbar i,
+.calm .ring-value,
+.calm .tategaki,
+.calm .flow span {
+  animation: none;
+}
+
+.calm .reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* iPhone 侧滑返回：系统已经有动画了，我们的不再叠加 */
+html.ua-transition::view-transition-group(*),
+html.ua-transition::view-transition-old(*),
+html.ua-transition::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* 长按确认：墨色从左往右填满 */
+.hold-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--shu) 40%, transparent);
+  color: var(--shu);
+  font-size: 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.2s var(--ease);
+}
+
+.hold-btn.holding {
+  transform: scale(0.97);
+}
+
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--shu);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+
+.hold-btn.holding .hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold, 900ms) linear;
+}
+
+.hold-btn span {
+  position: relative;
+  transition: color 0.2s;
+}
+
+.hold-btn.holding span {
+  color: var(--paper);
+}
+
+.form-actions .hold-btn {
+  margin-right: auto;
+}
+
+/* 仪式：轻点跳过 */
+.ceremony-skip {
+  cursor: pointer;
+}
+
+.skip-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(40px + var(--safe-bottom));
+  z-index: 101;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--ink-3);
+  animation: fade 0.4s ease-out 0.9s both;
+  pointer-events: none;
+}
+
+/* ============================================================
+   首页：杂志式排版（报头 / 大标题 / 栏目头 / 目次）
+   ============================================================ */
+
+.home {
+  gap: 38px;
+}
+
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+  padding-top: 8px;
+  margin-bottom: -22px;
+}
+
+.masthead-date {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.masthead-date b {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--ink);
+  margin-left: 14px;
+  letter-spacing: 0.35em;
+}
+
+.hero-title {
+  font-size: 46px;
+  line-height: 1.16;
+  letter-spacing: 0.04em;
+}
+
+.home .search {
+  margin-top: -14px;
+}
+
+.home .search input,
+.home .search-hint {
+  font-size: 18px;
+}
+
+/* 栏目头：中文小标题 + 数量，下面一道墨线 */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+}
+
+.section-count {
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.section-count small {
+  font-size: 11px;
+  margin-left: 3px;
+}
+
+/* 目次：编号 · 名称 · 点线 · 件数 */
+.room-index {
+  list-style: none;
+  margin: -14px 0 0;
+  padding: 0;
+}
+
+.room-index a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 22px auto 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 20px 6px 16px;
+  border-bottom: 1px solid var(--hair);
+}
+
+/* 按下 / 悬停时房间色从左铺入 */
+.room-index a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tone);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+
+.room-index a:hover::before,
+.room-index a:active::before {
+  transform: scaleX(1);
+}
+
+.ri-no {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-name {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.ri-leader {
+  border-bottom: 1px dotted var(--ink-3);
+  transform: translateY(-7px);
+  opacity: 0.8;
+}
+
+.ri-count {
+  min-width: 2ch;
+  text-align: right;
+  font-size: 22px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「⋯」菜单里的链接 */
+.menu-links {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hair);
+}
+
+.menu-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+/* 内联 SVG 图标 */
+.svg {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.svg svg {
+  width: 100%;
+  height: 100%;
 }

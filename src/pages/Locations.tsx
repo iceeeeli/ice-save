@@ -8,6 +8,7 @@ import { vt } from '../components/motion'
 import { Empty, ErrorBox, Loading, Sheet, TopBar } from '../components/ui'
 import { CHILD_TYPE, TYPE_LABEL, VISIBILITY_LABEL, ZONE_LABEL } from '../lib/labels'
 import { childrenOf, descendantIds, fillOf, pathOf } from '../lib/tree'
+import { EntranceContext, useFirstEntrance } from '../lib/motion'
 import { useAsync } from '../lib/useAsync'
 import { errorText } from '../lib/util'
 
@@ -17,6 +18,7 @@ export default function Locations() {
   const { data, error, loading, reload } = useAsync(() => Promise.all([api.listLocations(), api.listItems()]), [])
   const [sheet, setSheet] = useState<'add' | 'edit' | null>(null)
   const [formError, setFormError] = useState<string>()
+  const first = useFirstEntrance(`loc:${id ?? 'root'}`)
 
   if (loading && !data) return <Loading />
   if (error || !data) return <ErrorBox message={error ?? '加载失败'} onRetry={reload} />
@@ -88,7 +90,6 @@ export default function Locations() {
           submitText="保存"
           onSubmit={(v) => submit(() => api.updateLocation(current.id, v))}
           onDelete={async () => {
-            if (!confirm(`删除「${current.name}」？`)) return
             if (await submit(() => api.deleteLocation(current.id))) {
               nav(current.parentId ? `/locations/${current.parentId}` : '/locations', { replace: true })
             }
@@ -101,7 +102,8 @@ export default function Locations() {
   // ---------- 根：房间一览 ----------
   if (!current) {
     return (
-      <div className="page">
+      <EntranceContext.Provider value={first}>
+      <div className={`page ${first ? '' : 'calm'}`}>
         <div className="home-top">
           <span className="eyebrow">
             {children.length} 个房间 · {items.length} 件
@@ -116,6 +118,7 @@ export default function Locations() {
         </div>
         {sheetEl}
       </div>
+      </EntranceContext.Provider>
     )
   }
 
@@ -125,7 +128,8 @@ export default function Locations() {
   )
 
   return (
-    <div className="page">
+    <EntranceContext.Provider value={first}>
+    <div className={`page ${first ? '' : 'calm'}`}>
       <TopBar
         back
         right={
@@ -194,5 +198,6 @@ export default function Locations() {
 
       {sheetEl}
     </div>
+    </EntranceContext.Provider>
   )
 }

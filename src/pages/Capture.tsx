@@ -8,7 +8,9 @@ import { LocationPicker } from '../components/LocationPicker'
 import { CountUp, Ink, vt } from '../components/motion'
 import { SaveCeremony } from '../components/SaveCeremony'
 import { ErrorBox, TopBar } from '../components/ui'
+import { Svg } from '../components/Svg'
 import { compressImage } from '../lib/image'
+import { ITEM_ICONS, itemIconSvg } from '../lib/itemIcons'
 import { FREQUENCY_LABEL } from '../lib/labels'
 import { haptic, useCycle } from '../lib/motion'
 import { pathOf } from '../lib/tree'
@@ -23,7 +25,8 @@ export default function Capture() {
   const nav = useNavigate()
   const [step, setStep] = useState<Step>('pick')
   const [photo, setPhoto] = useState<string>()
-  const [emoji, setEmoji] = useState<string>()
+  const [icon, setIcon] = useState<string>()
+  const [iconSvg, setIconSvg] = useState<string>()
   const [draft, setDraft] = useState<ItemDraft>()
   const [confidence, setConfidence] = useState(0)
   const [editing, setEditing] = useState(false)
@@ -59,7 +62,7 @@ export default function Capture() {
     setError(undefined)
     try {
       const rec = await api.recognize(photoData)
-      setEmoji(photoData ? undefined : rec.emoji)
+      setIcon(photoData ? undefined : rec.icon)
       setConfidence(rec.confidence)
       setDraft({ name: rec.name, category: rec.category, size: rec.size, frequency: rec.frequency, quantity: 1, note: '', tags: rec.tags })
       setStep('confirm')
@@ -132,8 +135,9 @@ export default function Capture() {
         note: draft.note.trim() || undefined,
         locationId: chosen,
         photo,
-        emoji,
+        icon,
       })
+      if (!photo) setIconSvg(itemIconSvg({ icon, name: draft.name, category: draft.category }))
       setSavedId(item.id)
     } catch (e) {
       setError(`保存失败：${errorText(e)}`)
@@ -178,7 +182,7 @@ export default function Capture() {
             <i className="corner br" />
             {step === 'recognizing' ? (
               <>
-                {photo ? <img src={photo} alt="待识别" /> : <span className="vf-emoji">📦</span>}
+                {photo ? <img src={photo} alt="待识别" /> : <Svg svg={ITEM_ICONS.package} className="vf-icon" />}
                 <div className="scan-line" />
                 <div className="scan-dots">
                   {Array.from({ length: 12 }, (_, i) => (
@@ -221,7 +225,7 @@ export default function Capture() {
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 260, damping: 16 }}
             >
-              <ItemThumb item={{ photo, emoji, name: draft.name }} size={88} />
+              <ItemThumb item={{ photo, icon, name: draft.name, category: draft.category }} size={88} />
             </motion.div>
             <div>
               <span className="eyebrow">
@@ -329,7 +333,7 @@ export default function Capture() {
       {savedId && (
         <SaveCeremony
           photo={photo}
-          emoji={emoji}
+          iconSvg={iconSvg}
           caption={`${draft?.name ?? ''} 收好了`}
           onDone={() => nav(`/items/${savedId}`, { replace: true, viewTransition: true })}
         />

@@ -1,6 +1,8 @@
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { resolveItemIcon } from '../lib/itemIcons'
+import { Svg } from './Svg'
 import { haptic, useCountUp } from '../lib/motion'
 import { childrenOf, descendantIds, fillOf, pathOf, type Fill } from '../lib/tree'
 import type { Item, StorageLocation } from '../types'
@@ -23,17 +25,21 @@ export function ItemThumb({
   size,
   transitionName,
 }: {
-  item: Pick<Item, 'photo' | 'emoji' | 'name'>
+  item: Pick<Item, 'photo' | 'icon' | 'name'> & { category?: string }
   size?: number
   transitionName?: string
 }) {
   const style = {
-    ...(size ? { width: size, height: size, fontSize: size * 0.48 } : {}),
+    ...(size ? { width: size, height: size } : {}),
     ...(transitionName ? vt(transitionName) : {}),
   }
   return (
     <div className={`thumb ${size ? '' : 'fluid'}`} style={style}>
-      {item.photo ? <img src={item.photo} alt={item.name} /> : <span className="thumb-emoji">{item.emoji ?? '📦'}</span>}
+      {item.photo ? (
+        <img src={item.photo} alt={item.name} />
+      ) : (
+        <Svg svg={resolveItemIcon(item)} className="thumb-icon" label={item.name} />
+      )}
     </div>
   )
 }

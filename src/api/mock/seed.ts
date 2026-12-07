@@ -49,30 +49,30 @@ const LOCATIONS: Loc[] = [
   { id: 's-cab-1', parentId: 'f-cabinet', name: '档案层', type: 'slot', visibility: 'hidden', zone: 'deep', capacity: 10, spec: 'A4 文件盒 ×3' },
 ]
 
-type SeedItem = Pick<Item, 'name' | 'emoji' | 'category' | 'size' | 'frequency' | 'locationId'> &
+type SeedItem = Pick<Item, 'name' | 'icon' | 'category' | 'size' | 'frequency' | 'locationId'> &
   Partial<Pick<Item, 'quantity' | 'tags' | 'note'>> & { daysAgo: number }
 
 const ITEMS: SeedItem[] = [
-  { name: '剪刀', emoji: '✂️', category: '文具', size: 'S', frequency: 'daily', locationId: 'b-desk-tray', daysAgo: 30 },
-  { name: '签字笔', emoji: '🖊️', category: '文具', size: 'S', frequency: 'daily', locationId: 'b-desk-tray', quantity: 3, daysAgo: 28 },
-  { name: '便利贴', emoji: '🗒️', category: '文具', size: 'S', frequency: 'weekly', locationId: 'b-desk-tray', daysAgo: 28 },
-  { name: '回形针', emoji: '📎', category: '文具', size: 'S', frequency: 'monthly', locationId: 'b-desk-tray', daysAgo: 20 },
-  { name: '铅笔', emoji: '✏️', category: '文具', size: 'S', frequency: 'rare', locationId: 'b-desk-tray', quantity: 2, daysAgo: 3 },
-  { name: '备用钥匙', emoji: '🔑', category: '其它', size: 'S', frequency: 'rare', locationId: 's-shoe-drawer', daysAgo: 40, note: '家门 + 信箱' },
-  { name: 'Type-C 充电线', emoji: '🔌', category: '数码配件', size: 'S', frequency: 'weekly', locationId: 'b-tv-cable', quantity: 2, daysAgo: 25 },
-  { name: 'HDMI 线', emoji: '🔌', category: '数码配件', size: 'S', frequency: 'rare', locationId: 'b-tv-cable', daysAgo: 25, tags: ['线材'] },
-  { name: '护照', emoji: '🛂', category: '证件文件', size: 'S', frequency: 'rare', locationId: 's-cab-1', daysAgo: 60, tags: ['重要'] },
-  { name: '说明书文件袋', emoji: '📁', category: '证件文件', size: 'M', frequency: 'rare', locationId: 's-cab-1', daysAgo: 60 },
-  { name: '5 号电池', emoji: '🔋', category: '日用消耗品', size: 'S', frequency: 'monthly', locationId: 's-tv-right', quantity: 8, daysAgo: 15 },
-  { name: '螺丝刀套装', emoji: '🪛', category: '工具', size: 'M', frequency: 'monthly', locationId: 's-tv-right', daysAgo: 15 },
-  { name: '卷尺', emoji: '📏', category: '工具', size: 'S', frequency: 'monthly', locationId: 's-desk-d2', daysAgo: 12 },
-  { name: '体温计', emoji: '🌡️', category: '药品医护', size: 'S', frequency: 'monthly', locationId: 's-desk-d2', daysAgo: 10 },
-  { name: '家庭药箱', emoji: '💊', category: '药品医护', size: 'L', frequency: 'monthly', locationId: 's-shelf-4', daysAgo: 10 },
-  { name: '相机', emoji: '📷', category: '数码配件', size: 'M', frequency: 'monthly', locationId: 's-shelf-2', daysAgo: 9 },
-  { name: '冬季围巾', emoji: '🧣', category: '衣物配饰', size: 'M', frequency: 'rare', locationId: 's-wd-top', daysAgo: 7, tags: ['换季'] },
-  { name: '便当盒', emoji: '🍱', category: '厨房用品', size: 'M', frequency: 'daily', locationId: 's-kit-drawer-1', daysAgo: 5 },
-  { name: '厨房清洁剂', emoji: '🧴', category: '日用消耗品', size: 'M', frequency: 'weekly', locationId: 's-kit-sink', daysAgo: 4 },
-  { name: '折叠伞', emoji: '☂️', category: '其它', size: 'M', frequency: 'weekly', locationId: 's-shoe-low', daysAgo: 35 },
+  { name: '剪刀', icon: 'scissors', category: '文具', size: 'S', frequency: 'daily', locationId: 'b-desk-tray', daysAgo: 30 },
+  { name: '签字笔', icon: 'pen', category: '文具', size: 'S', frequency: 'daily', locationId: 'b-desk-tray', quantity: 3, daysAgo: 28 },
+  { name: '便利贴', icon: 'note', category: '文具', size: 'S', frequency: 'weekly', locationId: 'b-desk-tray', daysAgo: 28 },
+  { name: '回形针', icon: 'paperclip', category: '文具', size: 'S', frequency: 'monthly', locationId: 'b-desk-tray', daysAgo: 20 },
+  { name: '铅笔', icon: 'pencil', category: '文具', size: 'S', frequency: 'rare', locationId: 'b-desk-tray', quantity: 2, daysAgo: 3 },
+  { name: '备用钥匙', icon: 'key', category: '其它', size: 'S', frequency: 'rare', locationId: 's-shoe-drawer', daysAgo: 40, note: '家门 + 信箱' },
+  { name: 'Type-C 充电线', icon: 'plug', category: '数码配件', size: 'S', frequency: 'weekly', locationId: 'b-tv-cable', quantity: 2, daysAgo: 25 },
+  { name: 'HDMI 线', icon: 'plugs', category: '数码配件', size: 'S', frequency: 'rare', locationId: 'b-tv-cable', daysAgo: 25, tags: ['线材'] },
+  { name: '护照', icon: 'id-card', category: '证件文件', size: 'S', frequency: 'rare', locationId: 's-cab-1', daysAgo: 60, tags: ['重要'] },
+  { name: '说明书文件袋', icon: 'folder', category: '证件文件', size: 'M', frequency: 'rare', locationId: 's-cab-1', daysAgo: 60 },
+  { name: '5 号电池', icon: 'battery', category: '日用消耗品', size: 'S', frequency: 'monthly', locationId: 's-tv-right', quantity: 8, daysAgo: 15 },
+  { name: '螺丝刀套装', icon: 'screwdriver', category: '工具', size: 'M', frequency: 'monthly', locationId: 's-tv-right', daysAgo: 15 },
+  { name: '卷尺', icon: 'ruler', category: '工具', size: 'S', frequency: 'monthly', locationId: 's-desk-d2', daysAgo: 12 },
+  { name: '体温计', icon: 'thermometer', category: '药品医护', size: 'S', frequency: 'monthly', locationId: 's-desk-d2', daysAgo: 10 },
+  { name: '家庭药箱', icon: 'first-aid', category: '药品医护', size: 'L', frequency: 'monthly', locationId: 's-shelf-4', daysAgo: 10 },
+  { name: '相机', icon: 'camera', category: '数码配件', size: 'M', frequency: 'monthly', locationId: 's-shelf-2', daysAgo: 9 },
+  { name: '冬季围巾', icon: 'hoodie', category: '衣物配饰', size: 'M', frequency: 'rare', locationId: 's-wd-top', daysAgo: 7, tags: ['换季'] },
+  { name: '便当盒', icon: 'bowl', category: '厨房用品', size: 'M', frequency: 'daily', locationId: 's-kit-drawer-1', daysAgo: 5 },
+  { name: '厨房清洁剂', icon: 'spray', category: '日用消耗品', size: 'M', frequency: 'weekly', locationId: 's-kit-sink', daysAgo: 4 },
+  { name: '折叠伞', icon: 'umbrella', category: '其它', size: 'M', frequency: 'weekly', locationId: 's-shoe-low', daysAgo: 35 },
 ]
 
 /** 额外的移动记录，让「收纳记录」有内容 */
@@ -105,12 +105,12 @@ export function createSeed(now = Date.now()): MockDB {
 
 /** mock 识别结果池 */
 export const RECOGNITION_POOL: Recognition[] = [
-  { name: '美工刀', emoji: '🔪', category: '文具', size: 'S', frequency: 'weekly', tags: ['刀具'], confidence: 0.91 },
-  { name: '充电宝', emoji: '🔋', category: '数码配件', size: 'S', frequency: 'weekly', tags: ['出门'], confidence: 0.88 },
-  { name: '创可贴', emoji: '🩹', category: '药品医护', size: 'S', frequency: 'monthly', tags: [], confidence: 0.93 },
-  { name: '护手霜', emoji: '🧴', category: '日用消耗品', size: 'S', frequency: 'daily', tags: [], confidence: 0.84 },
-  { name: '扳手', emoji: '🔧', category: '工具', size: 'M', frequency: 'rare', tags: [], confidence: 0.9 },
-  { name: '保温杯', emoji: '🥤', category: '厨房用品', size: 'M', frequency: 'daily', tags: ['出门'], confidence: 0.86 },
-  { name: '毛线手套', emoji: '🧤', category: '衣物配饰', size: 'S', frequency: 'rare', tags: ['换季'], confidence: 0.82 },
-  { name: '旧明信片', emoji: '💌', category: '纪念收藏', size: 'S', frequency: 'rare', tags: [], confidence: 0.77 },
+  { name: '美工刀', icon: 'knife', category: '文具', size: 'S', frequency: 'weekly', tags: ['刀具'], confidence: 0.91 },
+  { name: '充电宝', icon: 'battery-charging', category: '数码配件', size: 'S', frequency: 'weekly', tags: ['出门'], confidence: 0.88 },
+  { name: '创可贴', icon: 'bandaids', category: '药品医护', size: 'S', frequency: 'monthly', tags: [], confidence: 0.93 },
+  { name: '护手霜', icon: 'drop', category: '日用消耗品', size: 'S', frequency: 'daily', tags: [], confidence: 0.84 },
+  { name: '扳手', icon: 'wrench', category: '工具', size: 'M', frequency: 'rare', tags: [], confidence: 0.9 },
+  { name: '保温杯', icon: 'coffee', category: '厨房用品', size: 'M', frequency: 'daily', tags: ['出门'], confidence: 0.86 },
+  { name: '毛线手套', icon: 'glove', category: '衣物配饰', size: 'S', frequency: 'rare', tags: ['换季'], confidence: 0.82 },
+  { name: '旧明信片', icon: 'envelope', category: '纪念收藏', size: 'S', frequency: 'rare', tags: [], confidence: 0.77 },
 ]

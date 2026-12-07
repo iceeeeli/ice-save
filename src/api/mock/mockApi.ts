@@ -7,7 +7,7 @@ import { createSeed, RECOGNITION_POOL, type MockDB } from './seed'
 
 type KV = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-const KEY = 'ice-save:mock:v1'
+const KEY = 'ice-save:mock:v2'
 
 const FIELD_LABEL: Partial<Record<keyof ItemPatch, string>> = {
   name: '名称',

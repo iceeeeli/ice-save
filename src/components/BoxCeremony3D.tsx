@@ -60,8 +60,12 @@ function loadImage(src: string) {
   })
 }
 
-async function cardTexture(photo?: string, emoji?: string) {
+async function cardTexture(photo?: string, iconSvg?: string) {
   const img = photo ? await loadImage(photo).catch(() => undefined) : undefined
+  const glyph =
+    !img && iconSvg
+      ? await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(iconSvg)}`).catch(() => undefined)
+      : undefined
   return canvasTexture((ctx, s) => {
     roundRect(ctx, 6, 6, s - 12, s - 12, 34)
     ctx.fillStyle = '#fbf9f4'
@@ -75,11 +79,9 @@ async function cardTexture(photo?: string, emoji?: string) {
       const h = img.height * k
       ctx.drawImage(img, (s - w) / 2, (s - h) / 2, w, h)
       ctx.restore()
-    } else {
-      ctx.font = `${s * 0.55}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(emoji ?? '📦', s / 2, s / 2 + s * 0.04)
+    } else if (glyph) {
+      const g = s * 0.52
+      ctx.drawImage(glyph, (s - g) / 2, (s - g) / 2, g, g)
     }
   })
 }
@@ -116,12 +118,12 @@ function shadowTexture() {
 
 export default function BoxCeremony3D({
   photo,
-  emoji,
+  iconSvg,
   caption,
   onDone,
 }: {
   photo?: string
-  emoji?: string
+  iconSvg?: string
   caption: string
   onDone: () => void
 }) {
@@ -271,7 +273,7 @@ export default function BoxCeremony3D({
       raf = requestAnimationFrame(frame)
     }
 
-    cardTexture(photo, emoji).then((tex) => {
+    cardTexture(photo, iconSvg).then((tex) => {
       if (disposed) return tex.dispose()
       track(tex)
       cardMat.map = tex
@@ -287,7 +289,7 @@ export default function BoxCeremony3D({
       disposables.forEach((d) => d.dispose())
       renderer.domElement.remove()
     }
-  }, [photo, emoji])
+  }, [photo, iconSvg])
 
   return (
     <div className="ceremony">

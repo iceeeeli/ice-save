@@ -1,7 +1,43 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * 是否播放完整入场动画。页面第一次打开时为 true；
+ * 之后再回到同一页（比如从详情返回首页）为 false，只做很快的淡入，
+ * 免得每次都重播、也不和返回时的共享元素过渡打架。
+ */
+export const EntranceContext = createContext(true)
+
+const playedEntrances = new Set<string>()
+
+export function useFirstEntrance(key: string) {
+  const [first] = useState(() => !playedEntrances.has(key))
+  useEffect(() => {
+    playedEntrances.add(key)
+  }, [key])
+  return first
+}
+
+/**
+ * iPhone 侧滑返回时 Safari 自己已经播了动画，
+ * 这时跳过我们的 view transition，避免同一次返回播两段。
+ * 需在 React Router 的 popstate 监听之前生效（用捕获阶段）。
+ */
+export function guardNativeBackGesture() {
+  window.addEventListener(
+    'popstate',
+    (e) => {
+      if ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) {
+        const root = document.documentElement
+        root.classList.add('ua-transition')
+        setTimeout(() => root.classList.remove('ua-transition'), 700)
+      }
+    },
+    { capture: true },
+  )
+}
 
 /** 轻触感（仅 Android Chrome 等支持 vibrate 的设备） */
 export function haptic(ms = 10) {
@@ -14,12 +50,15 @@ export function haptic(ms = 10) {
 
 /** 数字从上一次的值滚动到目标值 */
 export function useCountUp(target: number, duration = 800) {
-  const [value, setValue] = useState(() => (prefersReducedMotion() ? target : 0))
+  const fullEntrance = useContext(EntranceContext)
+  const instant = !fullEntrance || prefersReducedMotion()
+  const [value, setValue] = useState(() => (instant ? target : 0))
   const from = useRef(value)
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
+    if (instant) {
       setValue(target)
+      from.current = target
       return
     }
     const start = performance.now()
@@ -35,7 +74,7 @@ export function useCountUp(target: number, duration = 800) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [target, duration])
+  }, [target, duration, instant])
 
   return value
 }
