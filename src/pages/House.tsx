@@ -50,7 +50,8 @@ export default function House() {
     setImportError(undefined)
     try {
       const rooms = locations.filter((l) => l.type === 'room')
-      const matched = matchRooms(MY_HOME, rooms)
+      // 已经导入过：沿用上次的归位；第一次：按名字匹配
+      const matched = home ? new Map(home.rooms.map((r) => [r.id, r.locationId])) : matchRooms(MY_HOME, rooms)
       const result: HomeRoom[] = []
       for (const tr of MY_HOME.rooms) {
         let locationId = matched.get(tr.id)
@@ -219,7 +220,11 @@ export default function House() {
         <Link to="/locations" viewTransition className="text-btn">
           所有位置
         </Link>
+        <button className="text-btn" disabled={importing} onClick={importTemplate}>
+          {importing ? '重排中…' : '按户型重排'}
+        </button>
       </p>
+      {importError && <ErrorBox message={importError} />}
       <p className="meta center">
         <Icon name="home" size={14} /> 在房间页改尺寸、摆家具，这里会跟着变
       </p>

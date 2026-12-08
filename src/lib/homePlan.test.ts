@@ -44,8 +44,8 @@ describe('我家户型', () => {
     const tr = MY_HOME.rooms.find((r) => r.id === 'bed-master')!
     let n = 0
     const plan = roomPlanFromTemplate(tr, 270, () => `o-${n++}`)
-    expect(plan).toMatchObject({ w: 264, d: 320, h: 270 })
-    expect(plan.openings.map((o) => o.id)).toEqual(['o-0', 'o-1', 'o-2', 'o-3'])
-    expect(roomRect(tr, { ...plan, w: 280 })).toMatchObject({ x: tr.x, y: tr.y, w: 280, d: 320 })
+    expect(plan).toMatchObject({ w: 260, d: 300, h: 270 })
+    expect(plan.openings.map((o) => o.id)).toEqual(['o-0', 'o-1', 'o-2'])
+    expect(roomRect(tr, { ...plan, w: 280 })).toMatchObject({ x: tr.x, y: tr.y, w: 280, d: 300 })
   })
 })
