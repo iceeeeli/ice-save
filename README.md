@@ -30,6 +30,7 @@ push 到 `main` 后，`.github/workflows/deploy.yml` 会自动测试、构建并
 | `/locations[/:id]` | 位置树：房间 → 家具 → 层/格 → 收纳盒，占用环 / 七五一 |
 | `/guide` | 收纳心法：日式收纳核心理念（精简版） |
 | `/shelf/:id` | 货架 / 柜子设计：外尺寸、列、格（格 / 挂衣 / 抽屉）、门；拖收纳箱进去看效果；可切 3D 模式转着看、缩放；可建成位置 |
+| `/house` | 全家视角：按户型模板（`lib/homePlan.ts`，我家 101 m²）把房间归位、新建缺的房间；2D 总览 + 3D 娃娃屋（墙剖到 1.1 m，含各房间家具） |
 | `/room/:id` | 房间布局（俯视图）：房间尺寸、门窗；拖家具摆放，检查挡门窗、前方空间、过道，「帮我找位置」；可切 3D 模式 |
 | `/settings` | 数据 / 恢复示例数据 |
 
@@ -45,7 +46,9 @@ src/
   lib/shelf.ts        货架 / 柜子模型（列 × 格）、放置检查、吸附、推荐摆满
   components/Viewer3D.tsx 通用 3D 查看器（转 / 缩放 / 视角 / 点选，three.js 按需分包）
   components/Shelf3D.tsx  货架 / 柜子 3D 建模
-  components/Room3D.tsx   房间 3D（娃娃屋：挡镜头的墙自动隐藏）
+  components/Room3D.tsx   房间 3D（娃娃屋：挡镜头的墙自动隐藏；buildRoom 供全家图复用）
+  components/House3D.tsx  全家 3D
+  lib/homePlan.ts         户型模板、房间归位匹配
   lib/roomPlan.ts     房间布局：门窗、家具占地、检查、找位置
   components/ pages/  UI
 ```

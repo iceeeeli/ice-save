@@ -3,6 +3,7 @@ import { TabBar } from './components/TabBar'
 import Capture from './pages/Capture'
 import Guide from './pages/Guide'
 import Home from './pages/Home'
+import House from './pages/House'
 import ItemDetail from './pages/ItemDetail'
 import Locations from './pages/Locations'
 import Settings from './pages/Settings'
@@ -36,6 +37,7 @@ const router = createBrowserRouter(
         { path: '/guide', element: <Guide /> },
         { path: '/shelf/:id', element: <ShelfDesigner /> },
         { path: '/room/:id', element: <RoomPlanner /> },
+        { path: '/house', element: <House /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },

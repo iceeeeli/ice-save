@@ -1,9 +1,11 @@
+import type { HomePlan } from '../../lib/homePlan'
 import type { Item, ItemLog, Recognition, StorageLocation } from '../../types'
 
 export interface MockDB {
   items: Item[]
   locations: StorageLocation[]
   logs: ItemLog[]
+  home?: HomePlan
 }
 
 const DAY = 24 * 60 * 60 * 1000

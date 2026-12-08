@@ -1,3 +1,4 @@
+import type { HomePlan } from '../lib/homePlan'
 import type { Item, ItemLog, Recognition, StorageLocation, Suggestion } from '../types'
 
 export type NewItem = Omit<Item, 'id' | 'createdAt' | 'updatedAt'>
@@ -25,6 +26,10 @@ export interface Api {
   updateLocation(id: string, patch: LocationPatch): Promise<StorageLocation>
   /** 有子位置或物品时会拒绝 */
   deleteLocation(id: string): Promise<void>
+
+  /** 全家户型（没导入过为 null） */
+  getHome(): Promise<HomePlan | null>
+  saveHome(plan: HomePlan | null): Promise<void>
 
   /** 拍照识别（AI） */
   recognize(photo?: string): Promise<Recognition>

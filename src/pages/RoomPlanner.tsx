@@ -494,6 +494,9 @@ function OpeningShape({ plan, o }: { plan: RoomPlan; o: Opening }) {
   const horizontal = o.wall === 'top' || o.wall === 'bottom'
   // 墙上开口：用地面色盖住墙线
   const gapRect = horizontal ? { x: span.x, y: o.wall === 'top' ? -5 : plan.d - 1, w: span.w, h: 6 } : { x: o.wall === 'left' ? -5 : plan.w - 1, y: span.y, w: 6, h: span.h }
+  if (o.kind === 'open') {
+    return <rect x={gapRect.x} y={gapRect.y} width={gapRect.w} height={gapRect.h} className="rp-gap floor" />
+  }
   if (o.kind === 'window') {
     return (
       <g className="rp-window">
@@ -633,7 +636,7 @@ function RoomSpecForm({ initial, onSubmit }: { initial: RoomPlan; onSubmit: (p: 
         {p.openings.map((o) => (
           <div key={o.id} className="opening-row">
             <div className="opening-head">
-              <span className="opening-kind">{o.kind === 'door' ? '门' : '窗'}</span>
+              <span className="opening-kind">{o.kind === 'door' ? '门' : o.kind === 'window' ? '窗' : '口'}</span>
               <Segmented<Wall>
                 options={(Object.keys(WALL_LABEL) as Wall[]).map((w) => ({ value: w, label: `${WALL_LABEL[w]}墙` }))}
                 value={o.wall}
@@ -655,6 +658,9 @@ function RoomSpecForm({ initial, onSubmit }: { initial: RoomPlan; onSubmit: (p: 
           </button>
           <button type="button" className="text-btn" onClick={() => setP({ ...p, openings: [...p.openings, { id: uid('o-'), kind: 'window', wall: 'top', offset: 60, width: 120 }] })}>
             + 加窗
+          </button>
+          <button type="button" className="text-btn" onClick={() => setP({ ...p, openings: [...p.openings, { id: uid('o-'), kind: 'open', wall: 'left', offset: 20, width: 120 }] })}>
+            + 加口
           </button>
         </div>
       </fieldset>

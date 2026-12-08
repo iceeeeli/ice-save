@@ -205,6 +205,17 @@ export function createMockApi(opts: MockOptions = {}): Api {
       return reply(undefined)
     },
 
+    async getHome() {
+      return reply(db.home ?? null)
+    },
+
+    async saveHome(plan) {
+      commit((d) => {
+        d.home = plan ?? undefined
+      })
+      return reply(undefined)
+    },
+
     async recognize() {
       const pick = RECOGNITION_POOL[Math.floor(random() * RECOGNITION_POOL.length)]
       return reply(pick, recognizeLatency)

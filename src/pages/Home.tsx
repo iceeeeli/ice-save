@@ -129,8 +129,16 @@ export default function Home() {
             </section>
 
             <section className="rise" style={stagger(6)}>
-              <SectionHead title="工具" count={4} unit="个" />
+              <SectionHead title="工具" count={5} unit="个" />
               <ol className="room-index">
+                <li>
+                  <Link to="/house" viewTransition>
+                    <Icon name="home" size={18} className="ri-no" />
+                    <span className="ri-name">全家视角</span>
+                    <i className="ri-leader" />
+                    <Icon name="chevron" size={16} className="ri-count" />
+                  </Link>
+                </li>
                 <li>
                   <button onClick={() => setTool('room')}>
                     <Icon name="home" size={18} className="ri-no" />

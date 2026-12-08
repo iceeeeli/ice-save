@@ -10,7 +10,8 @@ export type Rot = 0 | 90 | 180 | 270
 
 export interface Opening {
   id: string
-  kind: 'door' | 'window'
+  /** 门 / 窗 / 口（没有墙的开口，比如客餐厅之间） */
+  kind: 'door' | 'window' | 'open'
   wall: Wall
   /** 距这面墙起点（上/下墙从左量，左/右墙从上量） */
   offset: number
