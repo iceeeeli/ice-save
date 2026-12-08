@@ -1,9 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { Empty, ErrorBox, Loading, Overlay, Segmented, Sheet, TopBar } from '../components/ui'
+import type { ShelfDesign } from '../lib/shelf'
+
+const Room3D = lazy(() => import('../components/Room3D'))
 import { haptic } from '../lib/motion'
 import {
   COMMON_ITEMS,
@@ -58,6 +61,7 @@ export default function RoomPlanner() {
   const [specOpen, setSpecOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
+  const [mode, setMode] = useState<'flat' | '3d'>('flat')
   const [spots, setSpots] = useState<Spot[]>([])
   const [drag, setDrag] = useState<DragState | null>(null)
   const [overTray, setOverTray] = useState(false)
@@ -87,6 +91,20 @@ export default function RoomPlanner() {
       .map((l) => itemFromDesign(l.name, l.shelf, l.id))
     return [...furniture, ...COMMON_ITEMS]
   }, [data, room])
+
+  /** 3D 里用：家具位置 id → 设计 */
+  const designs = useMemo(() => {
+    const m: Record<string, ShelfDesign | undefined> = {}
+    for (const l of data ?? []) if (l.type === 'furniture' && l.shelf) m[l.id] = l.shelf
+    return m
+  }, [data])
+
+  // 3D 分包提前拉下来，切过去不用等
+  useEffect(() => {
+    if (!plan) return
+    const t = setTimeout(() => import('../components/Room3D').catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [plan !== undefined]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const toRoom = useCallback((clientX: number, clientY: number) => {
     const ctm = svgRef.current?.getScreenCTM()
@@ -236,9 +254,25 @@ export default function RoomPlanner() {
       <TopBar
         back
         right={
-          <button className="text-btn" onClick={() => setSpecOpen(true)}>
-            尺寸
-          </button>
+          <span className="designer-topbar">
+            <span className="mode-toggle">
+              <Segmented
+                options={[
+                  { value: 'flat', label: '平面' },
+                  { value: '3d', label: '3D' },
+                ]}
+                value={mode}
+                onChange={(m) => {
+                  setMode(m)
+                  setDrag(null)
+                  setSpots([])
+                }}
+              />
+            </span>
+            <button className="text-btn" onClick={() => setSpecOpen(true)}>
+              尺寸
+            </button>
+          </span>
         }
       />
 
@@ -251,6 +285,13 @@ export default function RoomPlanner() {
         </p>
       </div>
 
+      {mode === '3d' ? (
+        <div className="shelf-stage">
+          <Suspense fallback={<Loading />}>
+            <Room3D plan={plan} designs={designs} selectedId={selected} onSelect={(id) => (setSelected(id), setSpots([]))} />
+          </Suspense>
+        </div>
+      ) : (
       <div className="shelf-stage">
         <svg
           ref={svgRef}
@@ -315,6 +356,7 @@ export default function RoomPlanner() {
           )}
         </svg>
       </div>
+      )}
 
       {drag && !dragged && (
         <Overlay>
@@ -340,7 +382,7 @@ export default function RoomPlanner() {
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.18 }}
         >
-          {(dragged && dragged.issues[0]?.text) ?? hints[0] ?? '从下面把家具拖进房间'}
+          {(dragged && dragged.issues[0]?.text) ?? hints[0] ?? (mode === '3d' ? '转一转看看；要摆家具切回平面' : '从下面把家具拖进房间')}
         </motion.p>
       </AnimatePresence>
 
@@ -381,9 +423,11 @@ export default function RoomPlanner() {
           </button>
         </div>
       )}
-      {selectedItem && spots.length > 0 && <p className="meta center">点虚线框 1–{spots.length} 就放过去（背靠墙、不挡门窗、前面留够）</p>}
+      {selectedItem && spots.length > 0 && mode === 'flat' && <p className="meta center">点虚线框 1–{spots.length} 就放过去（背靠墙、不挡门窗、前面留够）</p>}
+      {selectedItem && spots.length > 0 && mode === '3d' && <p className="meta center">找到 {spots.length} 个位置，切回平面点虚线框放过去</p>}
       {selectedItem && selectedItem.clear > 0 && spots.length === 0 && <p className="meta center">点「帮我找位置」，按门窗和前方空间找合适的墙</p>}
 
+      {mode === 'flat' && (
       <div ref={trayRef} className={`tray ${drag && !drag.fresh ? 'drop-zone' : ''} ${overTray && drag && !drag.fresh ? 'hot' : ''}`}>
         {drag && !drag.fresh ? (
           <p className="tray-drop">拖到这里移除</p>
@@ -410,6 +454,7 @@ export default function RoomPlanner() {
           </div>
         )}
       </div>
+      )}
 
       <p className="meta center">
         托盘里带「我的」的是这个房间的货架 / 柜子，尺寸来自它们的设计。
