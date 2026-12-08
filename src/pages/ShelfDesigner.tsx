@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { ShelfSpecForm } from '../components/ShelfSpecForm'
-import { Empty, ErrorBox, Loading, Overlay, Sheet, TopBar } from '../components/ui'
+import { Empty, ErrorBox, Loading, Overlay, Segmented, Sheet, TopBar } from '../components/ui'
+
+const Shelf3D = lazy(() => import('../components/Shelf3D'))
 import { boxCapacity } from '../lib/boxPlan'
 import { haptic } from '../lib/motion'
 import {
@@ -74,6 +76,7 @@ export default function ShelfDesigner() {
   const [specOpen, setSpecOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   const [doorsClosed, setDoorsClosed] = useState(false)
+  const [mode, setMode] = useState<'flat' | '3d'>('flat')
   const [selected, setSelected] = useState<string | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
@@ -101,6 +104,13 @@ export default function ShelfDesigner() {
     const t = setTimeout(() => api.updateLocation(location.id, { shelf: design }).catch(() => {}), 500)
     return () => clearTimeout(t)
   }, [design, location])
+
+  // 3D 分包提前拉下来，切过去不用等
+  useEffect(() => {
+    if (!design) return
+    const t = setTimeout(() => import('../components/Shelf3D').catch(() => {}), 1500)
+    return () => clearTimeout(t)
+  }, [design !== undefined]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rects = useMemo(() => (design ? segmentRects(design) : []), [design])
 
@@ -302,9 +312,24 @@ export default function ShelfDesigner() {
       <TopBar
         back
         right={
-          <button className="text-btn" onClick={() => setSpecOpen(true)}>
-            规格
-          </button>
+          <span className="designer-topbar">
+            <span className="mode-toggle">
+              <Segmented
+                options={[
+                  { value: 'flat', label: '平面' },
+                  { value: '3d', label: '3D' },
+                ]}
+                value={mode}
+                onChange={(m) => {
+                  setMode(m)
+                  setDrag(null)
+                }}
+              />
+            </span>
+            <button className="text-btn" onClick={() => setSpecOpen(true)}>
+              规格
+            </button>
+          </span>
         }
       />
 
@@ -323,6 +348,13 @@ export default function ShelfDesigner() {
         </p>
       </div>
 
+      {mode === '3d' ? (
+        <div className="shelf-stage">
+          <Suspense fallback={<Loading />}>
+            <Shelf3D design={design} doorsClosed={doorsClosed} selectedId={selected} onSelect={setSelected} />
+          </Suspense>
+        </div>
+      ) : (
       <div className={`shelf-stage ${drag ? 'dragging' : ''}`}>
         <svg
           ref={svgRef}
@@ -443,6 +475,7 @@ export default function ShelfDesigner() {
           {hasDoors && <Doors design={design} closed={doorsClosed} />}
         </svg>
       </div>
+      )}
 
       {/* 拖到画布外时，箱子跟着手指走 */}
       {drag && !target && (
@@ -472,7 +505,7 @@ export default function ShelfDesigner() {
           {flashIssue ??
             (drag && target && target.issues.length
               ? issueText(target.issues[0], design, { ...drag.box, col: target.col, seg: target.seg })
-              : (hints[0] ?? '从下面把收纳箱拖进去'))}
+              : (hints[0] ?? (mode === '3d' ? '转一转看看；要摆箱子切回平面' : '从下面把收纳箱拖进去')))}
         </motion.p>
       </AnimatePresence>
 
@@ -526,6 +559,7 @@ export default function ShelfDesigner() {
         </div>
       )}
 
+      {mode === 'flat' && (
       <div ref={trayRef} className={`tray ${drag?.movingId ? 'drop-zone' : ''} ${overTray && drag?.movingId ? 'hot' : ''}`}>
         {drag?.movingId ? (
           <p className="tray-drop">拖到这里移除</p>
@@ -547,6 +581,7 @@ export default function ShelfDesigner() {
           </div>
         )}
       </div>
+      )}
 
       {!hasChildren && (
         <div className="build-row">
