@@ -18,6 +18,8 @@ export interface HomeRoom {
   y: number;
   w: number;
   d: number;
+  /** 嵌在另一间房里（如主卧里的主卫），允许和它重叠 */
+  inside?: string;
 }
 
 export interface HomePlan {
@@ -40,14 +42,16 @@ export interface HomeTemplate extends Omit<HomePlan, "rooms"> {
 }
 
 /**
- * 葛城水岸花园 · 标准层 101 m² 三房两厅两卫（南入户）。
- * 尺寸由户型图的墙线像素位置换算（整体进深按「约 9.5 米」定标，1 px ≈ 1.44 cm），实际请以量房为准。
+ * 我家 · 101 m² 三房两厅两卫（南入户）。
+ * 布局按用户手绘草图（2026-12-08）：客厅一整间；公卫干湿分离，洗手台在过道左侧、正对储物间门；
+ * 主卫嵌在主卧右上角；次卧门在上墙、主卧门在左墙，两门在走道尽头成直角；储物间右墙、主卧下墙是飘窗。
+ * 尺寸按草图比例配合 800 cm 面宽换算，实际请以量房为准。
  * 坐标原点在厨房内墙左上角；上 = 入户一侧（南），下 = 阳台一侧。
  */
 export const MY_HOME: HomeTemplate = {
   name: "我家 · 101 m² 三房两厅",
   w: 800,
-  d: 935,
+  d: 909,
   h: 270,
   rooms: [
     {
@@ -56,177 +60,168 @@ export const MY_HOME: HomeTemplate = {
       matches: ["厨房"],
       x: 0,
       y: 0,
-      w: 150,
-      d: 253,
+      w: 160,
+      d: 276,
       openings: [
-        { kind: "door", wall: "right", offset: 165, width: 80 },
-        { kind: "window", wall: "top", offset: 10, width: 90 },
+        { kind: "door", wall: "right", offset: 190, width: 80 },
+        { kind: "window", wall: "top", offset: 20, width: 100 },
       ],
     },
     {
       id: "garden",
       name: "入户花园",
       matches: ["入户花园", "花园"],
-      x: 162,
+      x: 172,
       y: 0,
-      w: 117,
-      d: 135,
+      w: 143,
+      d: 145,
       openings: [
-        { kind: "door", wall: "top", offset: 10, width: 90 },
-        { kind: "door", wall: "bottom", offset: 20, width: 80 },
-        { kind: "window", wall: "right", offset: 10, width: 110 },
+        { kind: "door", wall: "top", offset: 25, width: 95 },
+        { kind: "door", wall: "bottom", offset: 30, width: 85 },
+        { kind: "window", wall: "right", offset: 20, width: 100 },
       ],
     },
+    // 入户花园下来、厨房门口这一块
     {
       id: "entry",
       name: "玄关",
       matches: ["玄关", "门厅"],
-      x: 162,
-      y: 147,
-      w: 117,
-      d: 108,
+      x: 172,
+      y: 157,
+      w: 126,
+      d: 119,
       openings: [
-        { kind: "open", wall: "top", offset: 20, width: 80 },
-        { kind: "open", wall: "bottom", offset: 0, width: 117 },
+        { kind: "open", wall: "top", offset: 30, width: 85 },
+        { kind: "open", wall: "left", offset: 33, width: 80 },
+        { kind: "open", wall: "bottom", offset: 0, width: 126 },
       ],
     },
-    // 卫生间干湿分离：马桶间 + 外面的洗手台
+    // 公卫干湿分离：马桶间，门开在下墙右段、出来就是过道
     {
       id: "bath",
       name: "卫生间",
-      matches: ["卫生间", "公卫", "客卫"],
-      x: 298,
-      y: 161,
-      w: 150,
-      d: 140,
+      matches: ["卫生间", "公卫", "客卫", "厕所"],
+      x: 310,
+      y: 157,
+      w: 140,
+      d: 137,
       openings: [
-        { kind: "door", wall: "bottom", offset: 40, width: 70 },
-        { kind: "window", wall: "top", offset: 40, width: 80 },
+        { kind: "door", wall: "bottom", offset: 62, width: 78 },
+        { kind: "window", wall: "top", offset: 30, width: 80 },
       ],
     },
+    // 洗手台在过道左侧，正对储物间的门
     {
       id: "basin",
       name: "洗手台",
       matches: ["洗手台", "洗手区"],
-      x: 298,
-      y: 313,
-      w: 150,
-      d: 88,
-      openings: [
-        { kind: "open", wall: "top", offset: 40, width: 70 },
-        { kind: "open", wall: "bottom", offset: 0, width: 150 },
-      ],
+      x: 310,
+      y: 306,
+      w: 50,
+      d: 110,
+      openings: [{ kind: "open", wall: "right", offset: 0, width: 110 }],
     },
-    // 图上标「卧室」，实际当储物间用；门正对洗手台，右墙飘窗
-    {
-      id: "storage",
-      name: "储物间",
-      matches: ["书房", "储物间", "次卧", "客房", "儿童房"],
-      x: 460,
-      y: 161,
-      w: 340,
-      d: 232,
-      openings: [
-        { kind: "door", wall: "bottom", offset: 10, width: 80 },
-        { kind: "window", wall: "right", offset: 20, width: 190 },
-      ],
-    },
-    {
-      id: "dining",
-      name: "餐厅",
-      matches: ["餐厅"],
-      x: 0,
-      y: 267,
-      w: 279,
-      d: 238,
-      openings: [
-        { kind: "open", wall: "top", offset: 162, width: 117 },
-        { kind: "open", wall: "right", offset: 146, width: 91 },
-        { kind: "open", wall: "bottom", offset: 0, width: 279 },
-      ],
-    },
-    // 过道：横着一段，到尽头拐下去一小段「走道」，次卧门和主卧门在拐角成直角
     {
       id: "hall",
       name: "过道",
       matches: ["过道", "走廊"],
-      x: 298,
-      y: 413,
-      w: 330,
-      d: 91,
+      x: 372,
+      y: 306,
+      w: 78,
+      d: 110,
       openings: [
-        { kind: "open", wall: "left", offset: 0, width: 91 },
-        { kind: "open", wall: "top", offset: 0, width: 150 },
-        { kind: "open", wall: "top", offset: 172, width: 80 },
-        { kind: "open", wall: "bottom", offset: 249, width: 81 },
-        { kind: "open", wall: "right", offset: 10, width: 70 },
+        { kind: "open", wall: "top", offset: 0, width: 78 },
+        { kind: "open", wall: "left", offset: 0, width: 110 },
+        { kind: "open", wall: "right", offset: 21, width: 80 },
+        { kind: "open", wall: "bottom", offset: 0, width: 78 },
       ],
     },
+    // 图上标「卧室」，实际当储物间用；门在左墙正对洗手台，右墙飘窗
+    {
+      id: "storage",
+      name: "储物间",
+      matches: ["书房", "储物间", "储物室", "杂物间"],
+      x: 462,
+      y: 157,
+      w: 338,
+      d: 259,
+      openings: [
+        { kind: "door", wall: "left", offset: 170, width: 80 },
+        { kind: "window", wall: "right", offset: 30, width: 200 },
+      ],
+    },
+    // 客厅一整间（含餐区），左半边从厨房底下一直到阳台
+    {
+      id: "living",
+      name: "客厅",
+      matches: ["客厅", "起居室", "餐厅"],
+      x: 0,
+      y: 288,
+      w: 298,
+      d: 499,
+      openings: [
+        { kind: "open", wall: "top", offset: 172, width: 126 },
+        { kind: "open", wall: "right", offset: 140, width: 76 },
+        { kind: "open", wall: "bottom", offset: 30, width: 240 },
+      ],
+    },
+    // 走道：过道往下拐、横在次卧上方的一段；尽头右手是主卧门，脚下是次卧门，两门成直角
     {
       id: "hall2",
       name: "走道",
       matches: ["走道"],
-      x: 547,
-      y: 516,
-      w: 81,
-      d: 67,
+      x: 310,
+      y: 428,
+      w: 215,
+      d: 76,
       openings: [
-        { kind: "open", wall: "top", offset: 0, width: 81 },
-        { kind: "open", wall: "left", offset: 0, width: 67 },
-        { kind: "open", wall: "bottom", offset: 0, width: 81 },
-      ],
-    },
-    {
-      id: "bath-master",
-      name: "主卫",
-      matches: ["主卫"],
-      x: 640,
-      y: 413,
-      w: 160,
-      d: 157,
-      openings: [
-        { kind: "door", wall: "left", offset: 10, width: 70 },
-        { kind: "window", wall: "right", offset: 40, width: 70 },
-      ],
-    },
-    {
-      id: "living",
-      name: "客厅",
-      matches: ["客厅", "起居室"],
-      x: 0,
-      y: 517,
-      w: 279,
-      d: 269,
-      openings: [
-        { kind: "open", wall: "top", offset: 0, width: 279 },
-        { kind: "open", wall: "bottom", offset: 20, width: 240 },
+        { kind: "open", wall: "top", offset: 62, width: 78 },
+        { kind: "open", wall: "left", offset: 0, width: 76 },
+        { kind: "open", wall: "right", offset: 0, width: 76 },
+        { kind: "open", wall: "bottom", offset: 125, width: 80 },
       ],
     },
     {
       id: "bed-mid",
       name: "次卧",
       matches: ["次卧", "儿童房", "客房"],
-      x: 298,
-      y: 509,
-      w: 230,
-      d: 277,
+      x: 310,
+      y: 516,
+      w: 215,
+      d: 271,
       openings: [
-        { kind: "door", wall: "right", offset: 10, width: 80 },
-        { kind: "window", wall: "bottom", offset: 30, width: 170 },
+        { kind: "door", wall: "top", offset: 125, width: 80 },
+        { kind: "window", wall: "bottom", offset: 25, width: 165 },
       ],
     },
-    // 主卧：门在走道尽头（上墙左端），下墙飘窗
+    // 主卧：门在左墙顶端（走道尽头），右上角嵌着主卫（那两段外墙让给主卫画），下墙飘窗
     {
       id: "bed-master",
       name: "主卧",
       matches: ["主卧", "卧室"],
-      x: 540,
-      y: 595,
-      w: 260,
-      d: 300,
+      x: 537,
+      y: 428,
+      w: 263,
+      d: 481,
       openings: [
-        { kind: "door", wall: "top", offset: 10, width: 80 },
+        { kind: "door", wall: "left", offset: 0, width: 76 },
+        { kind: "open", wall: "top", offset: 93, width: 170 },
+        { kind: "open", wall: "right", offset: 0, width: 158 },
         { kind: "window", wall: "bottom", offset: 30, width: 200 },
+      ],
+    },
+    {
+      id: "bath-master",
+      name: "主卫",
+      matches: ["主卫"],
+      inside: "bed-master",
+      x: 630,
+      y: 428,
+      w: 170,
+      d: 158,
+      openings: [
+        { kind: "door", wall: "bottom", offset: 20, width: 70 },
+        { kind: "window", wall: "right", offset: 44, width: 70 },
       ],
     },
     {
@@ -234,13 +229,13 @@ export const MY_HOME: HomeTemplate = {
       name: "阳台",
       matches: ["阳台"],
       x: 0,
-      y: 798,
-      w: 528,
-      d: 95,
+      y: 799,
+      w: 525,
+      d: 110,
       openings: [
-        { kind: "open", wall: "top", offset: 20, width: 240 },
-        { kind: "window", wall: "bottom", offset: 0, width: 528 },
-        { kind: "window", wall: "left", offset: 0, width: 95 },
+        { kind: "open", wall: "top", offset: 30, width: 240 },
+        { kind: "window", wall: "bottom", offset: 0, width: 525 },
+        { kind: "window", wall: "left", offset: 0, width: 110 },
       ],
     },
   ],
@@ -262,7 +257,7 @@ export function roomPlanFromTemplate(
 }
 
 /**
- * 把已有房间归到模板里：按名字匹配，一间只能归一次；
+ * 把已有房间归到模板里：先按同名、再按别名匹配，一间只能归一次；
  * 返回每个模板房间对应的位置 id（没有的为 undefined，需要新建）。
  */
 export function matchRooms(
@@ -271,13 +266,12 @@ export function matchRooms(
 ) {
   const used = new Set<string>();
   const result = new Map<string, string | undefined>();
+  const free = (r: { id: string }) => !used.has(r.id);
   for (const tr of template.rooms) {
     const name = tr.name.trim();
-    const hit = rooms.find(
-      (r) =>
-        !used.has(r.id) &&
-        (r.name.trim() === name || tr.matches.includes(r.name.trim())),
-    );
+    const hit =
+      rooms.find((r) => free(r) && r.name.trim() === name) ??
+      rooms.find((r) => free(r) && tr.matches.includes(r.name.trim()));
     if (hit) used.add(hit.id);
     result.set(tr.id, hit?.id);
   }
@@ -289,7 +283,11 @@ export function roomRect(room: HomeRoom, plan?: RoomPlan) {
   return { x: room.x, y: room.y, w: plan?.w ?? room.w, d: plan?.d ?? room.d };
 }
 
-export const roomsOverlap = (
-  a: { x: number; y: number; w: number; d: number },
-  b: { x: number; y: number; w: number; d: number },
-) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y;
+type Rect = { x: number; y: number; w: number; d: number };
+
+export const roomsOverlap = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.d && a.y + a.d > b.y;
+
+/** b 完全在 a 里面 */
+export const roomContains = (a: Rect, b: Rect) =>
+  b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.d <= a.y + a.d;

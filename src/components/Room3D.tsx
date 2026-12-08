@@ -70,7 +70,7 @@ export interface RoomBuildOptions {
   /** 家具名字牌 */
   labels?: boolean
   /** 整个房间作为一个可点选对象（全家图用），给出 id 和名字 */
-  roomPick?: { id: string; name: string }
+  roomPick?: { id: string; name: string; /** 嵌在别的房间里时抬高一点，点选时先碰到它 */ lift?: number }
 }
 
 export function buildRoom(plan: RoomPlan, designs: Designs, tools: SceneTools, opts: RoomBuildOptions = {}): Built {
@@ -268,8 +268,9 @@ export function buildRoom(plan: RoomPlan, designs: Designs, tools: SceneTools, o
 
   // 整个房间可点选：地上一层看不见的片 + 名字牌
   if (opts.roomPick) {
-    const hit = floorPatch(0, 0, plan.w, plan.d, track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), 0.1)
-    const ring = floorPatch(0, 0, plan.w, plan.d, track(new THREE.MeshBasicMaterial({ color: colors.shu, transparent: true, opacity: 0.16, depthWrite: false })), 0.6)
+    const lift = opts.roomPick.lift ?? 0
+    const hit = floorPatch(0, 0, plan.w, plan.d, track(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), 0.1 + lift)
+    const ring = floorPatch(0, 0, plan.w, plan.d, track(new THREE.MeshBasicMaterial({ color: colors.shu, transparent: true, opacity: 0.16, depthWrite: false })), 0.6 + lift)
     ring.visible = false
     const label = labelSprite(opts.roomPick.name, colors, Math.max(120, Math.min(200, plan.w * 0.6)))
     disposables.push(...label.disposables)

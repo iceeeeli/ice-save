@@ -64,7 +64,7 @@ export default function House() {
           // 尺寸、门窗按户型来；已经摆进去的家具留着
           await api.updateLocation(locationId, { plan: { ...plan, items: existing?.plan?.items ?? [] } })
         }
-        result.push({ id: tr.id, name: existing?.name ?? tr.name, locationId, x: tr.x, y: tr.y, w: tr.w, d: tr.d })
+        result.push({ id: tr.id, name: existing?.name ?? tr.name, locationId, x: tr.x, y: tr.y, w: tr.w, d: tr.d, inside: tr.inside })
       }
       await api.saveHome({ name: MY_HOME.name, w: MY_HOME.w, d: MY_HOME.d, h: MY_HOME.h, rooms: result })
       haptic(20)
@@ -159,7 +159,7 @@ export default function House() {
             }}
           >
             <rect x={-WALL / 2} y={-WALL / 2} width={home.w + WALL} height={home.d + WALL} className="hp-outline" />
-            {home.rooms.map((room) => (
+            {[...home.rooms.filter((r) => !r.inside), ...home.rooms.filter((r) => r.inside)].map((room) => (
               <HouseRoomShape
                 key={room.id}
                 room={room}

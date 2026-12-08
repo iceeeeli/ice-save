@@ -58,7 +58,7 @@ export default function House3D({
             wallT: WALL / 2,
             wallH: WALL_H,
             floor: false,
-            roomPick: { id: room.id, name: room.name },
+            roomPick: { id: room.id, name: room.name, lift: room.inside ? 0.8 : 0 },
           })
           group.add(built.group)
           disposables.push(...built.disposables)
