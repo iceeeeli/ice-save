@@ -33,7 +33,7 @@ describe('我家户型', () => {
     expect(m.get('living')).toBe('r-living')
     expect(m.get('kitchen')).toBe('r-kitchen')
     expect(m.get('bed-master')).toBe('r-bed')
-    expect(m.get('bed-north')).toBe('r-study')
+    expect(m.get('storage')).toBe('r-study')
     expect(m.get('bed-mid')).toBeUndefined()
     expect(m.get('dining')).toBeUndefined()
     const used = [...m.values()].filter(Boolean)
@@ -45,7 +45,7 @@ describe('我家户型', () => {
     let n = 0
     const plan = roomPlanFromTemplate(tr, 270, () => `o-${n++}`)
     expect(plan).toMatchObject({ w: 260, d: 300, h: 270 })
-    expect(plan.openings.map((o) => o.id)).toEqual(['o-0', 'o-1', 'o-2'])
+    expect(plan.openings.map((o) => o.id)).toEqual(['o-0', 'o-1'])
     expect(roomRect(tr, { ...plan, w: 280 })).toMatchObject({ x: tr.x, y: tr.y, w: 280, d: 300 })
   })
 })
