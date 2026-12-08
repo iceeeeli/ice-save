@@ -61,8 +61,12 @@ export default function House() {
           const created = await api.createLocation({ parentId: null, name: tr.name, type: 'room', plan })
           locationId = created.id
         } else {
-          // 尺寸、门窗按户型来；已经摆进去的家具留着
-          await api.updateLocation(locationId, { plan: { ...plan, items: existing?.plan?.items ?? [] } })
+          // 尺寸、门窗按户型来；已经摆进去的家具留着，超出新尺寸的拉回房间里
+          const items = (existing?.plan?.items ?? []).map((it) => {
+            const f = footprint(it)
+            return { ...it, x: Math.max(0, Math.min(it.x, plan.w - f.w)), y: Math.max(0, Math.min(it.y, plan.d - f.h)) }
+          })
+          await api.updateLocation(locationId, { plan: { ...plan, items } })
         }
         result.push({ id: tr.id, name: existing?.name ?? tr.name, locationId, x: tr.x, y: tr.y, w: tr.w, d: tr.d, inside: tr.inside })
       }

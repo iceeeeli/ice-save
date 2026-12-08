@@ -165,7 +165,7 @@ export const MY_HOME: HomeTemplate = {
         { kind: "open", wall: "bottom", offset: 30, width: 240 },
       ],
     },
-    // 走道：过道往下拐、横在次卧上方的一段；尽头右手是主卧门，脚下是次卧门，两门成直角
+    // 走道：过道往下拐、横在次卧上方的一段；入口左手脚下是次卧门，尽头右手是主卧门
     {
       id: "hall2",
       name: "走道",
@@ -178,7 +178,7 @@ export const MY_HOME: HomeTemplate = {
         { kind: "open", wall: "top", offset: 62, width: 78 },
         { kind: "open", wall: "left", offset: 0, width: 76 },
         { kind: "open", wall: "right", offset: 0, width: 76 },
-        { kind: "open", wall: "bottom", offset: 125, width: 80 },
+        { kind: "open", wall: "bottom", offset: 10, width: 80 },
       ],
     },
     {
@@ -190,7 +190,7 @@ export const MY_HOME: HomeTemplate = {
       w: 215,
       d: 271,
       openings: [
-        { kind: "door", wall: "top", offset: 125, width: 80 },
+        { kind: "door", wall: "top", offset: 10, width: 80 },
         { kind: "window", wall: "bottom", offset: 25, width: 165 },
       ],
     },

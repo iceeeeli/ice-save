@@ -36,7 +36,7 @@ describe('我家户型', () => {
     expect(master.x - (mid.x + mid.w)).toBe(WALL)
   })
 
-  it('次卧门和主卧门在走道尽头拐角处成直角', () => {
+  it('次卧门在走道左端的下墙，主卧门在走道尽头的右墙', () => {
     const hall = MY_HOME.rooms.find((r) => r.id === 'hall2')!
     const mid = MY_HOME.rooms.find((r) => r.id === 'bed-mid')!
     const master = MY_HOME.rooms.find((r) => r.id === 'bed-master')!
@@ -44,8 +44,7 @@ describe('我家户型', () => {
     const masterDoor = master.openings.find((o) => o.kind === 'door')!
     expect(midDoor.wall).toBe('top')
     expect(masterDoor.wall).toBe('left')
-    // 次卧门贴着走道右端，主卧门贴着走道顶端
-    expect(mid.x + midDoor.offset + midDoor.width).toBeGreaterThan(hall.x + hall.w - 20)
+    expect(mid.x + midDoor.offset).toBeLessThan(hall.x + 20)
     expect(master.y + masterDoor.offset).toBe(hall.y)
   })
 
